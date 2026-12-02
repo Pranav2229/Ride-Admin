@@ -246,11 +246,129 @@ export const adminApi = {
     if (search) params.set("search", search);
     return apiRequest(`admin/drivers?${params.toString()}`, { token });
   },
+//   toggleDriverBlock: (token, driverId, isBlocked) =>
+//     apiRequest(`admin/drivers/${driverId}/block`, {
+//       method: "POST",
+//       token,
+//       body: { is_blocked: isBlocked },
+//     }),
+// };
+
+
   toggleDriverBlock: (token, driverId, isBlocked) =>
     apiRequest(`admin/drivers/${driverId}/block`, {
       method: "POST",
       token,
       body: { is_blocked: isBlocked },
     }),
+
+
+  
+  // =====================================================
+  // PAYMENTS
+  // =====================================================
+
+  getPaymentsOverview: (token) =>
+    apiRequest("admin/payments/overview", {
+      method: "GET",
+      token,
+    }),
+
+  getPayments: (token, filters = {}) => {
+    const params = new URLSearchParams();
+
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        params.set(key, String(value));
+      }
+    });
+
+    return apiRequest(`admin/payments?${params.toString()}`, {
+      method: "GET",
+      token,
+    });
+  },
+
+  getPaymentDetails: (token, paymentId) =>
+    apiRequest(`admin/payments/${paymentId}`, {
+      method: "GET",
+      token,
+    }),
+
+  getPaymentsStatistics: (token) =>
+    apiRequest("admin/payments/statistics", {
+      method: "GET",
+      token,
+    }),
+
+
+
+  // =====================================================
+  // SETTINGS
+  // =====================================================
+
+  getSettings: (token) =>
+    apiRequest("admin/settings", {
+      method: "GET",
+      token,
+    }),
+
+  updateAdminProfile: (token, profile) =>
+    apiRequest("admin/settings/profile", {
+      method: "PUT",
+      body: profile,
+      token,
+    }),
+
+  updateNotificationPreferences: (token, preferences) =>
+    apiRequest("admin/settings/notifications", {
+      method: "PUT",
+      body: preferences,
+      token,
+    }),
+
+  updateFareRules: (token, fareRules) =>
+    apiRequest("admin/settings/fare-rules", {
+      method: "PUT",
+      body: fareRules,
+      token,
+    }),
+
+  updateRidePreferences: (token, preferences) =>
+    apiRequest("admin/settings/ride-preferences", {
+      method: "PUT",
+      body: preferences,
+      token,
+    }),
+
+
+      // =====================================================
+  // TRIP MANAGEMENT
+  // =====================================================
+  getTrips: (
+    token,
+    {
+      search = "",
+      status = "",
+      payment_status = "",
+      limit = 6,
+      offset = 0,
+    } = {}
+  ) => {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String(offset),
+    });
+
+    if (search) params.set("search", search);
+    if (status) params.set("status", status);
+    if (payment_status) params.set("payment_status", payment_status);
+
+    return apiRequest(`admin/trips?${params.toString()}`, {
+      method: "GET",
+      token,
+    });
+  },
 };
+
 

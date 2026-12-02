@@ -1,4 +1,5 @@
-// import React, { useMemo, useState } from "react";
+
+// import React, { useEffect, useMemo, useState } from "react";
 // import {
 //   Search,
 //   CarFront,
@@ -151,6 +152,16 @@
 //   const [cancelReason, setCancelReason] = useState("Customer request");
 //   const [notice, setNotice] = useState("");
 
+//   const [isCardsLoading, setIsCardsLoading] = useState(true);
+
+//   useEffect(() => {
+//     const loaderTimer = setTimeout(() => {
+//       setIsCardsLoading(false);
+//     }, 1000);
+
+//     return () => clearTimeout(loaderTimer);
+//   }, []);
+
 //   const rowsPerPage = 6;
 
 //   const filteredTrips = useMemo(() => {
@@ -257,49 +268,64 @@
 //       </header>
 
 //       <section className="trip-summary-grid">
-//         <div className="trip-summary-card">
-//           <div className="trip-summary-icon trip-summary-yellow">
-//             <CarFront size={21} />
-//           </div>
-//           <div>
-//             <span>Total Trips</span>
-//             <strong>{trips.length}</strong>
-//             <small>All recorded trips</small>
-//           </div>
-//         </div>
+//         {isCardsLoading ? (
+//           [1, 2, 3, 4].map((item) => (
+//             <div className="trip-summary-card trip-skeleton-card" key={item}>
+//               <div className="trip-skeleton-icon" />
+//               <div className="trip-skeleton-content">
+//                 <span className="trip-skeleton-line trip-skeleton-label" />
+//                 <span className="trip-skeleton-line trip-skeleton-value" />
+//                 <span className="trip-skeleton-line trip-skeleton-description" />
+//               </div>
+//             </div>
+//           ))
+//         ) : (
+//           <>
+//             <div className="trip-summary-card">
+//               <div className="trip-summary-icon trip-summary-yellow">
+//                 <CarFront size={21} />
+//               </div>
+//               <div>
+//                 <span>Total Trips</span>
+//                 <strong>{trips.length}</strong>
+//                 <small>All recorded trips</small>
+//               </div>
+//             </div>
 
-//         <div className="trip-summary-card">
-//           <div className="trip-summary-icon trip-summary-green">
-//             <CheckCircle size={21} />
-//           </div>
-//           <div>
-//             <span>Completed Trips</span>
-//             <strong>{completedCount}</strong>
-//             <small>Successfully completed</small>
-//           </div>
-//         </div>
+//             <div className="trip-summary-card">
+//               <div className="trip-summary-icon trip-summary-green">
+//                 <CheckCircle size={21} />
+//               </div>
+//               <div>
+//                 <span>Completed Trips</span>
+//                 <strong>{completedCount}</strong>
+//                 <small>Successfully completed</small>
+//               </div>
+//             </div>
 
-//         <div className="trip-summary-card">
-//           <div className="trip-summary-icon trip-summary-blue">
-//             <Clock3 size={21} />
-//           </div>
-//           <div>
-//             <span>Ongoing Trips</span>
-//             <strong>{ongoingCount}</strong>
-//             <small>Currently in progress</small>
-//           </div>
-//         </div>
+//             <div className="trip-summary-card">
+//               <div className="trip-summary-icon trip-summary-blue">
+//                 <Clock3 size={21} />
+//               </div>
+//               <div>
+//                 <span>Ongoing Trips</span>
+//                 <strong>{ongoingCount}</strong>
+//                 <small>Currently in progress</small>
+//               </div>
+//             </div>
 
-//         <div className="trip-summary-card">
-//           <div className="trip-summary-icon trip-summary-red">
-//             <XCircle size={21} />
-//           </div>
-//           <div>
-//             <span>Cancelled Trips</span>
-//             <strong>{cancelledCount}</strong>
-//             <small>Cancelled trip records</small>
-//           </div>
-//         </div>
+//             <div className="trip-summary-card">
+//               <div className="trip-summary-icon trip-summary-red">
+//                 <XCircle size={21} />
+//               </div>
+//               <div>
+//                 <span>Cancelled Trips</span>
+//                 <strong>{cancelledCount}</strong>
+//                 <small>Cancelled trip records</small>
+//               </div>
+//             </div>
+//           </>
+//         )}
 //       </section>
 
 //       <section className="trip-revenue-strip">
@@ -687,6 +713,7 @@
 
 
 
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -698,7 +725,6 @@ import {
   MapPin,
   CalendarDays,
   Eye,
-  Ban,
   RotateCcw,
   X,
   Phone,
@@ -706,203 +732,183 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+import { adminApi } from "../services/api";
 import "../styles/TripManagementPage.css";
 
-const initialTrips = [
-  {
-    id: "RBTR1001",
-    customer: "Amit Sharma",
-    customerPhone: "+91 98765 12345",
-    driver: "Ramesh Patel",
-    driverPhone: "+91 91234 56789",
-    pickup: "Katraj, Pune",
-    destination: "Swargate, Pune",
-    date: "13 Oct 2026",
-    time: "09:30 AM",
-    fare: 250,
-    payment: "UPI",
-    status: "Completed",
-  },
-  {
-    id: "RBTR1002",
-    customer: "Priya Deshmukh",
-    customerPhone: "+91 98765 22222",
-    driver: "Suresh Kumar",
-    driverPhone: "+91 98765 12345",
-    pickup: "Baner, Pune",
-    destination: "Hinjawadi, Pune",
-    date: "13 Oct 2026",
-    time: "10:15 AM",
-    fare: 380,
-    payment: "Card",
-    status: "Ongoing",
-  },
-  {
-    id: "RBTR1003",
-    customer: "Rahul Patil",
-    customerPhone: "+91 97654 33333",
-    driver: "Vikram Singh",
-    driverPhone: "+91 87654 32109",
-    pickup: "Hadapsar, Pune",
-    destination: "Pune Station",
-    date: "13 Oct 2026",
-    time: "10:45 AM",
-    fare: 320,
-    payment: "Cash",
-    status: "Cancelled",
-  },
-  {
-    id: "RBTR1004",
-    customer: "Sneha Kulkarni",
-    customerPhone: "+91 96543 44444",
-    driver: "Arun Kumar",
-    driverPhone: "+91 99887 65432",
-    pickup: "Kondhwa, Pune",
-    destination: "Camp, Pune",
-    date: "13 Oct 2026",
-    time: "11:00 AM",
-    fare: 210,
-    payment: "UPI",
-    status: "Completed",
-  },
-  {
-    id: "RBTR1005",
-    customer: "Rohit Jadhav",
-    customerPhone: "+91 95432 55555",
-    driver: "Santosh Yadav",
-    driverPhone: "+91 90123 45678",
-    pickup: "Pimpri, Pune",
-    destination: "Shivajinagar, Pune",
-    date: "12 Oct 2026",
-    time: "04:20 PM",
-    fare: 450,
-    payment: "UPI",
-    status: "Ongoing",
-  },
-  {
-    id: "RBTR1006",
-    customer: "Neha Pawar",
-    customerPhone: "+91 94321 66666",
-    driver: "Mahesh Pawar",
-    driverPhone: "+91 97654 32108",
-    pickup: "Warje, Pune",
-    destination: "Deccan, Pune",
-    date: "12 Oct 2026",
-    time: "06:10 PM",
-    fare: 190,
-    payment: "Cash",
-    status: "Completed",
-  },
-  {
-    id: "RBTR1007",
-    customer: "Karan Mehta",
-    customerPhone: "+91 93210 77777",
-    driver: "Amit Desai",
-    driverPhone: "+91 96543 21098",
-    pickup: "Viman Nagar, Pune",
-    destination: "Kharadi, Pune",
-    date: "12 Oct 2026",
-    time: "07:00 PM",
-    fare: 280,
-    payment: "Card",
-    status: "Cancelled",
-  },
-  {
-    id: "RBTR1008",
-    customer: "Pooja Shah",
-    customerPhone: "+91 92109 88888",
-    driver: "Ramesh Patel",
-    driverPhone: "+91 91234 56789",
-    pickup: "Aundh, Pune",
-    destination: "Baner, Pune",
-    date: "11 Oct 2026",
-    time: "08:30 AM",
-    fare: 175,
-    payment: "UPI",
-    status: "Completed",
-  },
-];
+const ROWS_PER_PAGE = 6;
 
-const statusClass = {
-  Completed: "trip-status-completed",
-  Ongoing: "trip-status-ongoing",
-  Cancelled: "trip-status-cancelled",
+const getStoredToken = () => {
+  return (
+    localStorage.getItem("accessToken") ||
+    sessionStorage.getItem("accessToken")
+  );
+};
+
+const formatStatus = (status) => {
+  if (!status) return "Unknown";
+
+  return String(status)
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
+const getStatusClass = (status) => {
+  const value = String(status || "").toUpperCase();
+
+  if (value === "COMPLETED") return "trip-status-completed";
+  if (value === "CANCELLED") return "trip-status-cancelled";
+
+  return "trip-status-ongoing";
+};
+
+const formatDate = (dateValue) => {
+  if (!dateValue) return "—";
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (dateValue) => {
+  if (!dateValue) return "—";
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const formatAmount = (amount) => {
+  const value = Number(amount);
+
+  if (!Number.isFinite(value)) return "0";
+
+  return value.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const getTripFare = (trip) => {
+  return Number(trip.final_amount ?? trip.fare_amount ?? 0);
 };
 
 function TripManagementPage() {
-  const [trips, setTrips] = useState(initialTrips);
+  const [trips, setTrips] = useState([]);
+  const [totalTrips, setTotalTrips] = useState(0);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [paymentFilter, setPaymentFilter] = useState("All Payments");
+
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTrip, setSelectedTrip] = useState(null);
-  const [cancelTripId, setCancelTripId] = useState(null);
-  const [cancelReason, setCancelReason] = useState("Customer request");
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [isCardsLoading, setIsCardsLoading] = useState(true);
-
+  // Fetch trips from the backend API
   useEffect(() => {
-    const loaderTimer = setTimeout(() => {
-      setIsCardsLoading(false);
-    }, 1000);
+    let isActive = true;
 
-    return () => clearTimeout(loaderTimer);
-  }, []);
+    const fetchTrips = async () => {
+      setIsLoading(true);
+      setError("");
 
-  const rowsPerPage = 6;
+      try {
+        const token = getStoredToken();
 
-  const filteredTrips = useMemo(() => {
-    const search = searchTerm.trim().toLowerCase();
+        if (!token) {
+          throw new Error(
+            "Admin login token not found. Please log in again."
+          );
+        }
 
-    return trips.filter((trip) => {
-      const matchesSearch = [
-        trip.id,
-        trip.customer,
-        trip.customerPhone,
-        trip.driver,
-        trip.driverPhone,
-        trip.pickup,
-        trip.destination,
-      ].some((value) => value.toLowerCase().includes(search));
+        const response = await adminApi.getTrips(token, {
+          search: searchTerm.trim(),
+          status:
+            statusFilter === "All Status"
+              ? ""
+              : statusFilter,
+          payment_status:
+            paymentFilter === "All Payments"
+              ? ""
+              : paymentFilter,
+          limit: ROWS_PER_PAGE,
+          offset: (currentPage - 1) * ROWS_PER_PAGE,
+        });
 
-      const matchesStatus =
-        statusFilter === "All Status" || trip.status === statusFilter;
+        if (!response?.success) {
+          throw new Error(
+            response?.message || "Unable to fetch trips."
+          );
+        }
 
-      const matchesPayment =
-        paymentFilter === "All Payments" || trip.payment === paymentFilter;
+        if (!isActive) return;
 
-      return matchesSearch && matchesStatus && matchesPayment;
-    });
-  }, [trips, searchTerm, statusFilter, paymentFilter]);
+        setTrips(Array.isArray(response.data) ? response.data : []);
+        setTotalTrips(Number(response.total) || 0);
+      } catch (err) {
+        if (!isActive) return;
+
+        setTrips([]);
+        setTotalTrips(0);
+        setError(err.message || "Something went wrong while fetching trips.");
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    // Small delay prevents an API request for every typed character.
+    const timer = setTimeout(fetchTrips, 350);
+
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
+  }, [searchTerm, statusFilter, paymentFilter, currentPage]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredTrips.length / rowsPerPage)
+    Math.ceil(totalTrips / ROWS_PER_PAGE)
   );
 
-  const safePage = Math.min(currentPage, totalPages);
-
-  const displayedTrips = filteredTrips.slice(
-    (safePage - 1) * rowsPerPage,
-    safePage * rowsPerPage
-  );
-
+  // Summary values below are based on the currently loaded page.
   const completedCount = trips.filter(
-    (trip) => trip.status === "Completed"
-  ).length;
-
-  const ongoingCount = trips.filter(
-    (trip) => trip.status === "Ongoing"
+    (trip) => String(trip.ride_status).toUpperCase() === "COMPLETED"
   ).length;
 
   const cancelledCount = trips.filter(
-    (trip) => trip.status === "Cancelled"
+    (trip) => String(trip.ride_status).toUpperCase() === "CANCELLED"
   ).length;
 
+  const ongoingCount = trips.filter((trip) => {
+    const status = String(trip.ride_status || "").toUpperCase();
+
+    return status !== "COMPLETED" && status !== "CANCELLED";
+  }).length;
+
   const completedRevenue = trips
-    .filter((trip) => trip.status === "Completed")
-    .reduce((total, trip) => total + trip.fare, 0);
+    .filter(
+      (trip) => String(trip.ride_status).toUpperCase() === "COMPLETED"
+    )
+    .reduce((total, trip) => total + getTripFare(trip), 0);
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -910,35 +916,61 @@ function TripManagementPage() {
     setPaymentFilter("All Payments");
     setCurrentPage(1);
     setNotice("");
+    setError("");
   };
 
-  const confirmCancellation = () => {
-    const trip = trips.find((item) => item.id === cancelTripId);
+  const refreshTrips = () => {
+    // Changing the page state triggers the fetch effect.
+    setCurrentPage((page) => page);
+    setNotice("Refreshing trips...");
+    setError("");
 
-    if (!trip) return;
+    const token = getStoredToken();
 
-    if (trip.status === "Cancelled") {
-      setNotice("This trip is already cancelled.");
-      setCancelTripId(null);
+    if (!token) {
+      setError("Admin login token not found. Please log in again.");
+      setNotice("");
       return;
     }
 
-    setTrips((previous) =>
-      previous.map((item) =>
-        item.id === cancelTripId
-          ? {
-              ...item,
-              status: "Cancelled",
-              cancellationReason: cancelReason,
-            }
-          : item
-      )
-    );
+    setIsLoading(true);
 
-    setNotice(`${trip.id} was cancelled in the demo.`);
-    setSelectedTrip(null);
-    setCancelTripId(null);
-    setCancelReason("Customer request");
+    adminApi
+      .getTrips(token, {
+        search: searchTerm.trim(),
+        status: statusFilter === "All Status" ? "" : statusFilter,
+        payment_status:
+          paymentFilter === "All Payments" ? "" : paymentFilter,
+        limit: ROWS_PER_PAGE,
+        offset: (currentPage - 1) * ROWS_PER_PAGE,
+      })
+      .then((response) => {
+        if (!response?.success) {
+          throw new Error(response?.message || "Unable to refresh trips.");
+        }
+
+        setTrips(Array.isArray(response.data) ? response.data : []);
+        setTotalTrips(Number(response.total) || 0);
+        setNotice("Trips refreshed successfully.");
+      })
+      .catch((err) => {
+        setError(err.message || "Unable to refresh trips.");
+        setNotice("");
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  const firstRecord =
+    totalTrips === 0 ? 0 : (currentPage - 1) * ROWS_PER_PAGE + 1;
+
+  const lastRecord = Math.min(
+    currentPage * ROWS_PER_PAGE,
+    totalTrips
+  );
+
+  const paymentStatusLabel = (status) => {
+    if (!status) return "—";
+    return formatStatus(status);
   };
 
   return (
@@ -947,7 +979,7 @@ function TripManagementPage() {
         <div>
           <span className="trip-eyebrow">TRIP OPERATIONS</span>
           <h1>Trip Management</h1>
-          <p>Monitor trip details, review fares and manage cancellations.</p>
+          <p>Monitor trip details, review fares and track trip statuses.</p>
         </div>
 
         <div className="trip-header-icon">
@@ -956,7 +988,7 @@ function TripManagementPage() {
       </header>
 
       <section className="trip-summary-grid">
-        {isCardsLoading ? (
+        {isLoading ? (
           [1, 2, 3, 4].map((item) => (
             <div className="trip-summary-card trip-skeleton-card" key={item}>
               <div className="trip-skeleton-icon" />
@@ -975,8 +1007,8 @@ function TripManagementPage() {
               </div>
               <div>
                 <span>Total Trips</span>
-                <strong>{trips.length}</strong>
-                <small>All recorded trips</small>
+                <strong>{totalTrips}</strong>
+                <small>All matching trip records</small>
               </div>
             </div>
 
@@ -987,7 +1019,7 @@ function TripManagementPage() {
               <div>
                 <span>Completed Trips</span>
                 <strong>{completedCount}</strong>
-                <small>Successfully completed</small>
+                <small>On this page</small>
               </div>
             </div>
 
@@ -998,7 +1030,7 @@ function TripManagementPage() {
               <div>
                 <span>Ongoing Trips</span>
                 <strong>{ongoingCount}</strong>
-                <small>Currently in progress</small>
+                <small>On this page</small>
               </div>
             </div>
 
@@ -1009,7 +1041,7 @@ function TripManagementPage() {
               <div>
                 <span>Cancelled Trips</span>
                 <strong>{cancelledCount}</strong>
-                <small>Cancelled trip records</small>
+                <small>On this page</small>
               </div>
             </div>
           </>
@@ -1022,10 +1054,10 @@ function TripManagementPage() {
         </div>
         <div>
           <span>Completed Trip Fare Total</span>
-          <strong>₹{completedRevenue.toLocaleString("en-IN")}</strong>
+          <strong>₹{formatAmount(completedRevenue)}</strong>
         </div>
         <span className="trip-revenue-note">
-          Demo total · Completed trips only
+          Current page · Completed trips only
         </span>
       </section>
 
@@ -1033,10 +1065,11 @@ function TripManagementPage() {
         <div className="trip-card-heading">
           <div>
             <h2>All Trips</h2>
-            <p>View trip records and manage cancellation requests.</p>
+            <p>View trip records and their details.</p>
           </div>
+
           <span className="trip-count-badge">
-            {filteredTrips.length} trips
+            {totalTrips} trips
           </span>
         </div>
 
@@ -1061,14 +1094,15 @@ function TripManagementPage() {
               onChange={(event) => {
                 setStatusFilter(event.target.value);
                 setCurrentPage(1);
+                setNotice("");
               }}
               aria-label="Filter by trip status"
             >
-              <option>All Status</option>
-              <option>Completed</option>
-              <option>Ongoing</option>
-              <option>Cancelled</option>
+              <option value="All Status">All Status</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
+
             <span className="trip-select-chevron">
               <ArrowRight size={14} />
             </span>
@@ -1080,14 +1114,15 @@ function TripManagementPage() {
               onChange={(event) => {
                 setPaymentFilter(event.target.value);
                 setCurrentPage(1);
+                setNotice("");
               }}
-              aria-label="Filter by payment method"
+              aria-label="Filter by payment status"
             >
-              <option>All Payments</option>
-              <option>UPI</option>
-              <option>Cash</option>
-              <option>Card</option>
+              <option value="All Payments">All Payments</option>
+              <option value="PAID">Paid</option>
+              <option value="PENDING">Pending</option>
             </select>
+
             <span className="trip-select-chevron">
               <ArrowRight size={14} />
             </span>
@@ -1101,13 +1136,41 @@ function TripManagementPage() {
             <RotateCcw size={15} />
             Reset
           </button>
+
+          <button
+            type="button"
+            className="trip-reset-button"
+            onClick={refreshTrips}
+            disabled={isLoading}
+          >
+            <RotateCcw size={15} />
+            Refresh
+          </button>
         </div>
 
         {notice && (
           <div className="trip-notice" role="status">
             <CheckCircle size={16} />
             <span>{notice}</span>
-            <button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice">
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              aria-label="Dismiss notice"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div className="trip-notice" role="alert">
+            <XCircle size={16} />
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError("")}
+              aria-label="Dismiss error"
+            >
               ×
             </button>
           </div>
@@ -1130,90 +1193,107 @@ function TripManagementPage() {
             </thead>
 
             <tbody>
-              {displayedTrips.map((trip, index) => (
-                <tr key={trip.id}>
-                  <td className="trip-row-number">
-                    {(safePage - 1) * rowsPerPage + index + 1}
-                  </td>
-
-                  <td>
-                    <strong className="trip-id">{trip.id}</strong>
-                  </td>
-
-                  <td>
-                    <div className="trip-person-cell">
-                      <strong>{trip.customer}</strong>
-                      <span>Driver: {trip.driver}</span>
-                    </div>
-                  </td>
-
-                  <td>
-                    <div className="trip-route-cell">
-                      <span><i className="trip-route-dot" />{trip.pickup}</span>
-                      <span><i className="trip-route-end" />{trip.destination}</span>
-                    </div>
-                  </td>
-
-                  <td>
-                    <div className="trip-date-cell">
-                      <strong>{trip.date}</strong>
-                      <span>{trip.time}</span>
-                    </div>
-                  </td>
-
-                  <td className="trip-fare">
-                    ₹{trip.fare.toLocaleString("en-IN")}
-                  </td>
-
-                  <td>
-                    <span className="trip-payment">{trip.payment}</span>
-                  </td>
-
-                  <td>
-                    <span className={`trip-status ${statusClass[trip.status]}`}>
-                      <span className="trip-status-dot" />
-                      {trip.status}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="trip-row-actions">
-                      <button
-                        type="button"
-                        className="trip-view-button"
-                        onClick={() => setSelectedTrip(trip)}
-                        title="View trip details"
-                        aria-label={`View ${trip.id}`}
-                      >
-                        <Eye size={15} />
-                      </button>
-
-                      {trip.status !== "Cancelled" && (
-                        <button
-                          type="button"
-                          className="trip-cancel-button"
-                          onClick={() => {
-                            setCancelTripId(trip.id);
-                            setCancelReason("Customer request");
-                          }}
-                          title="Cancel trip"
-                          aria-label={`Cancel ${trip.id}`}
-                        >
-                          <Ban size={15} />
-                        </button>
-                      )}
+              {isLoading ? (
+                <tr>
+                  <td colSpan={9}>
+                    <div className="trip-empty-state">
+                      <CarFront size={30} />
+                      <strong>Loading trips...</strong>
+                      <span>Please wait while we fetch trip records.</span>
                     </div>
                   </td>
                 </tr>
-              ))}
+              ) : trips.length > 0 ? (
+                trips.map((trip, index) => {
+                  const tripId =
+                    trip.ride_unique_id || `RIDE-${trip.ride_id}`;
 
-              {displayedTrips.length === 0 && (
+                  return (
+                    <tr key={trip.ride_id}>
+                      <td className="trip-row-number">
+                        {(currentPage - 1) * ROWS_PER_PAGE + index + 1}
+                      </td>
+
+                      <td>
+                        <strong className="trip-id">{tripId}</strong>
+                      </td>
+
+                      <td>
+                        <div className="trip-person-cell">
+                          <strong>{trip.customer_name || "—"}</strong>
+                          <span>
+                            Driver: {trip.driver_name || "Not assigned"}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div className="trip-route-cell">
+                          <span>
+                            <i className="trip-route-dot" />
+                            {trip.pickup_address || "—"}
+                          </span>
+                          <span>
+                            <i className="trip-route-end" />
+                            {trip.drop_address || "—"}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div className="trip-date-cell">
+                          <strong>{formatDate(trip.created_at)}</strong>
+                          <span>{formatTime(trip.created_at)}</span>
+                        </div>
+                      </td>
+
+                      <td className="trip-fare">
+                        ₹{formatAmount(getTripFare(trip))}
+                      </td>
+
+                      <td>
+                        <span className="trip-payment">
+                          {trip.payment_method || "—"} ·{" "}
+                          {paymentStatusLabel(trip.payment_status)}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span
+                          className={`trip-status ${getStatusClass(
+                            trip.ride_status
+                          )}`}
+                        >
+                          <span className="trip-status-dot" />
+                          {formatStatus(trip.ride_status)}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="trip-row-actions">
+                          <button
+                            type="button"
+                            className="trip-view-button"
+                            onClick={() => setSelectedTrip(trip)}
+                            title="View trip details"
+                            aria-label={`View ${tripId}`}
+                          >
+                            <Eye size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
                 <tr>
                   <td colSpan={9}>
                     <div className="trip-empty-state">
                       <CarFront size={30} />
                       <strong>No trips found</strong>
-                      <span>Try changing your search or filters.</span>
+                      <span>
+                        Try changing your search or filters.
+                      </span>
                       <button type="button" onClick={resetFilters}>
                         Clear filters
                       </button>
@@ -1227,24 +1307,25 @@ function TripManagementPage() {
 
         <footer className="trip-table-footer">
           <span>
-            Showing{" "}
-            {filteredTrips.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1}
-            {" "}– {Math.min(safePage * rowsPerPage, filteredTrips.length)}
-            {" "}of {filteredTrips.length} trips
+            Showing {firstRecord} – {lastRecord} of {totalTrips} trips
           </span>
 
           <div className="trip-pagination">
             <button
               type="button"
-              disabled={safePage <= 1}
+              disabled={currentPage <= 1 || isLoading}
               onClick={() => setCurrentPage((page) => page - 1)}
             >
               Previous
             </button>
-            <span>{safePage} / {totalPages}</span>
+
+            <span>
+              {currentPage} / {totalPages}
+            </span>
+
             <button
               type="button"
-              disabled={safePage >= totalPages}
+              disabled={currentPage >= totalPages || isLoading}
               onClick={() => setCurrentPage((page) => page + 1)}
             >
               Next
@@ -1254,23 +1335,35 @@ function TripManagementPage() {
       </section>
 
       <p className="trip-demo-note">
-        Demo data only. Cancelling a trip changes local page state only. Connect
-        your backend API before using these controls for real trips.
+        Trip records are fetched from the Buddy Ride backend. Cancellation
+        is not enabled because a trip cancellation API has not yet been
+        connected.
       </p>
 
       {selectedTrip && (
         <div
           className="trip-modal-backdrop"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedTrip(null);
+            if (event.target === event.currentTarget) {
+              setSelectedTrip(null);
+            }
           }}
         >
-          <section className="trip-modal" role="dialog" aria-modal="true" aria-labelledby="trip-details-title">
+          <section
+            className="trip-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trip-details-title"
+          >
             <div className="trip-modal-header">
               <div>
                 <span className="trip-eyebrow">TRIP DETAILS</span>
-                <h2 id="trip-details-title">{selectedTrip.id}</h2>
+                <h2 id="trip-details-title">
+                  {selectedTrip.ride_unique_id ||
+                    `RIDE-${selectedTrip.ride_id}`}
+                </h2>
               </div>
+
               <button
                 type="button"
                 className="trip-modal-close"
@@ -1282,112 +1375,200 @@ function TripManagementPage() {
             </div>
 
             <div className="trip-modal-status-row">
-              <span className={`trip-status ${statusClass[selectedTrip.status]}`}>
+              <span
+                className={`trip-status ${getStatusClass(
+                  selectedTrip.ride_status
+                )}`}
+              >
                 <span className="trip-status-dot" />
-                {selectedTrip.status}
+                {formatStatus(selectedTrip.ride_status)}
               </span>
-              <strong>₹{selectedTrip.fare.toLocaleString("en-IN")}</strong>
+
+              <strong>
+                ₹{formatAmount(getTripFare(selectedTrip))}
+              </strong>
             </div>
 
-            <h3 className="trip-modal-section-title">Route information</h3>
+            <h3 className="trip-modal-section-title">
+              Route information
+            </h3>
+
             <div className="trip-modal-route">
-              <div><MapPin size={18} /><span><small>Pickup</small><strong>{selectedTrip.pickup}</strong></span></div>
+              <div>
+                <MapPin size={18} />
+                <span>
+                  <small>Pickup</small>
+                  <strong>
+                    {selectedTrip.pickup_address || "—"}
+                  </strong>
+                </span>
+              </div>
+
               <div className="trip-modal-route-line" />
-              <div><MapPin size={18} /><span><small>Destination</small><strong>{selectedTrip.destination}</strong></span></div>
+
+              <div>
+                <MapPin size={18} />
+                <span>
+                  <small>Destination</small>
+                  <strong>
+                    {selectedTrip.drop_address || "—"}
+                  </strong>
+                </span>
+              </div>
             </div>
 
-            <h3 className="trip-modal-section-title">Customer and driver</h3>
+            <h3 className="trip-modal-section-title">
+              Customer and driver
+            </h3>
+
             <div className="trip-modal-people">
               <div>
                 <UserRound size={18} />
-                <span><small>Customer</small><strong>{selectedTrip.customer}</strong></span>
+                <span>
+                  <small>Customer</small>
+                  <strong>{selectedTrip.customer_name || "—"}</strong>
+                </span>
               </div>
+
               <div>
                 <Phone size={17} />
-                <span><small>Customer phone</small><strong>{selectedTrip.customerPhone}</strong></span>
+                <span>
+                  <small>Customer phone</small>
+                  <strong>{selectedTrip.customer_phone || "—"}</strong>
+                </span>
               </div>
+
               <div>
                 <UserRound size={18} />
-                <span><small>Driver</small><strong>{selectedTrip.driver}</strong></span>
+                <span>
+                  <small>Driver</small>
+                  <strong>{selectedTrip.driver_name || "Not assigned"}</strong>
+                </span>
               </div>
+
               <div>
                 <Phone size={17} />
-                <span><small>Driver phone</small><strong>{selectedTrip.driverPhone}</strong></span>
+                <span>
+                  <small>Driver phone</small>
+                  <strong>{selectedTrip.driver_phone || "—"}</strong>
+                </span>
+              </div>
+            </div>
+
+            <h3 className="trip-modal-section-title">
+              Vehicle information
+            </h3>
+
+            <div className="trip-modal-people">
+              <div>
+                <CarFront size={18} />
+                <span>
+                  <small>Vehicle</small>
+                  <strong>
+                    {selectedTrip.vehicle_model || "—"}
+                  </strong>
+                </span>
+              </div>
+
+              <div>
+                <CarFront size={18} />
+                <span>
+                  <small>Vehicle type</small>
+                  <strong>
+                    {selectedTrip.vehicle_type || "—"}
+                  </strong>
+                </span>
+              </div>
+
+              <div>
+                <CarFront size={18} />
+                <span>
+                  <small>Vehicle number</small>
+                  <strong>
+                    {selectedTrip.vehicle_number || "—"}
+                  </strong>
+                </span>
+              </div>
+
+              <div>
+                <CarFront size={18} />
+                <span>
+                  <small>Vehicle color</small>
+                  <strong>
+                    {selectedTrip.vehicle_color || "—"}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            <h3 className="trip-modal-section-title">
+              Payment information
+            </h3>
+
+            <div className="trip-modal-meta">
+              <div>
+                <CalendarDays size={17} />
+                <span>
+                  <small>Date &amp; time</small>
+                  <strong>
+                    {formatDate(selectedTrip.created_at)},{" "}
+                    {formatTime(selectedTrip.created_at)}
+                  </strong>
+                </span>
+              </div>
+
+              <div>
+                <IndianRupee size={17} />
+                <span>
+                  <small>Payment method / status</small>
+                  <strong>
+                    {selectedTrip.payment_method || "—"} /{" "}
+                    {paymentStatusLabel(selectedTrip.payment_status)}
+                  </strong>
+                </span>
               </div>
             </div>
 
             <div className="trip-modal-meta">
-              <div><CalendarDays size={17} /><span><small>Date &amp; time</small><strong>{selectedTrip.date}, {selectedTrip.time}</strong></span></div>
-              <div><IndianRupee size={17} /><span><small>Payment method</small><strong>{selectedTrip.payment}</strong></span></div>
+              <div>
+                <IndianRupee size={17} />
+                <span>
+                  <small>Fare amount</small>
+                  <strong>
+                    ₹{formatAmount(selectedTrip.fare_amount)}
+                  </strong>
+                </span>
+              </div>
+
+              <div>
+                <IndianRupee size={17} />
+                <span>
+                  <small>Tax amount</small>
+                  <strong>
+                    ₹{formatAmount(selectedTrip.tax_amount)}
+                  </strong>
+                </span>
+              </div>
             </div>
 
-            {selectedTrip.cancellationReason && (
+            {selectedTrip.cancel_reason && (
               <p className="trip-cancel-reason">
-                Cancellation reason: {selectedTrip.cancellationReason}
+                Cancellation reason: {selectedTrip.cancel_reason}
+                {selectedTrip.cancelled_by
+                  ? ` · Cancelled by: ${formatStatus(
+                      selectedTrip.cancelled_by
+                    )}`
+                  : ""}
               </p>
             )}
 
             <div className="trip-modal-footer">
-              <button type="button" className="trip-modal-secondary" onClick={() => setSelectedTrip(null)}>
-                Close
-              </button>
-              {selectedTrip.status !== "Cancelled" && (
-                <button
-                  type="button"
-                  className="trip-modal-danger"
-                  onClick={() => {
-                    setCancelTripId(selectedTrip.id);
-                    setCancelReason("Customer request");
-                    setSelectedTrip(null);
-                  }}
-                >
-                  <Ban size={15} /> Cancel Trip
-                </button>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {cancelTripId && (
-        <div className="trip-modal-backdrop">
-          <section className="trip-modal trip-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="trip-cancel-title">
-            <div className="trip-modal-header">
-              <div>
-                <span className="trip-eyebrow">CANCELLATION CONTROL</span>
-                <h2 id="trip-cancel-title">Cancel this trip?</h2>
-              </div>
               <button
                 type="button"
-                className="trip-modal-close"
-                onClick={() => setCancelTripId(null)}
-                aria-label="Close cancellation dialog"
+                className="trip-modal-secondary"
+                onClick={() => setSelectedTrip(null)}
               >
-                <X size={20} />
-              </button>
-            </div>
-
-            <p className="trip-cancel-description">
-              You are cancelling <strong>{cancelTripId}</strong>. Choose a reason to record with this demo action.
-            </p>
-
-            <label className="trip-cancel-label">
-              Cancellation reason
-              <select value={cancelReason} onChange={(event) => setCancelReason(event.target.value)}>
-                <option>Customer request</option>
-                <option>Driver unavailable</option>
-                <option>Vehicle issue</option>
-                <option>Duplicate booking</option>
-                <option>Admin cancellation</option>
-              </select>
-            </label>
-
-            <div className="trip-modal-footer">
-              <button type="button" className="trip-modal-secondary" onClick={() => setCancelTripId(null)}>
-                Keep Trip
-              </button>
-              <button type="button" className="trip-modal-danger" onClick={confirmCancellation}>
-                <Ban size={15} /> Confirm Cancellation
+                Close
               </button>
             </div>
           </section>
@@ -1398,3 +1579,4 @@ function TripManagementPage() {
 }
 
 export default TripManagementPage;
+
