@@ -1963,7 +1963,14 @@ export default function DriverDocumentsPage() {
         token, driverId, documentKey, newStatus, reason
       );
       if (res?.success) {
-        setMessage(`${documentKey} marked as ${newStatus.toLowerCase()}.`);
+        const overall = res?.data?.overall_status;
+        if (newStatus === "VERIFIED" && overall === "APPROVED") {
+          setMessage(`${documentKey} verified. Documents and Vehicle complete — Driver KYC is now APPROVED!`);
+        } else if (newStatus === "VERIFIED" && res?.data?.docs_approved && !res?.data?.vehicle_verified) {
+          setMessage(`${documentKey} verified. All documents approved — verify the Vehicle in Driver KYC to complete approval.`);
+        } else {
+          setMessage(`${documentKey} marked as ${newStatus.toLowerCase()}.`);
+        }
         setPreviewDocument(null);
         setRejectState(null);
         await loadDetail(driverId);
@@ -2004,7 +2011,7 @@ export default function DriverDocumentsPage() {
   };
 
   const goBackToKyc = () => {
-    navigate("/admin/drivers/kyc");
+    navigate("/driver-kyc");
   };
 
   // ---------------------------------------------------

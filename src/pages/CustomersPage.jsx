@@ -40,7 +40,8 @@ export default function CustomersPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.getCustomers(token, { search });
+      const currentToken = getAdminToken();
+      const res = await adminApi.getCustomers(currentToken, { search });
 
       if (res?.success) {
         setCustomers(res.data || []);

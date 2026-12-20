@@ -1,477 +1,414 @@
+import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { adminApi, getAdminProfile, getAdminToken, isSuperAdmin } from "../services/api";
+import "../styles/AdminSharedPages.css";
 
-import React, { useState } from "react";
-import {
-  UserRound,
-  ShieldCheck,
-  Bell,
-  Wallet,
-  CarFront,
-  Save,
-  LockKeyhole,
-  Mail,
-  Phone,
-  Percent,
-  Clock,
-  RotateCcw,
-  CheckCircle,
-  Settings as SettingsIcon,
-} from "lucide-react";
-import "../styles/SettingsPage.css";
+function formatDate(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString();
+}
 
-const initialSettings = {
-  name: "RideBuddy Admin",
-  email: "admin@ridebuddy.com",
-  phone: "+91 98765 43210",
-  currentPassword: "",
-  newPassword: "",
-  confirmPassword: "",
-  emailNotifications: true,
-  rideNotifications: true,
-  paymentNotifications: true,
-  kycNotifications: true,
-  commission: "15",
-  minimumFare: "50",
-  cancellationWindow: "5",
-  autoAssign: true,
-  allowCash: true,
-  allowOnlinePayment: true,
-};
+export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState("profile");
+  const [profile, setProfile] = useState(() => getAdminProfile() || {});
+  const [fareRules, setFareRules] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-function SettingsPage() {
-  const [settings, setSettings] = useState(initialSettings);
-  const [activeTab, setActiveTab] = useState("general");
-  const [notice, setNotice] = useState("");
-  const [noticeType, setNoticeType] = useState("success");
+  const [passwords, setPasswords] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [savingRuleId, setSavingRuleId] = useState(null);
 
-  const updateSetting = (key, value) => {
-    setSettings((previous) => ({ ...previous, [key]: value }));
-    setNotice("");
-  };
+  const superAdmin = isSuperAdmin() || String(profile?.role || "").toUpperCase() === "SUPER_ADMIN";
 
-  const saveSettings = (event) => {
-    event.preventDefault();
-
-    if (activeTab === "security") {
-      if (!settings.currentPassword || !settings.newPassword) {
-        setNoticeType("error");
-        setNotice("Enter your current password and a new password.");
-        return;
+  const loadSettingsData = useCallback(async () => {
+    const token = getAdminToken();
+    if (!token) return;
+    setLoading(true);
+    setError("");
+    try {
+      const profileRes = await adminApi.getProfile(token);
+      let loadedSuperAdmin = isSuperAdmin();
+      if (profileRes?.success && profileRes.data) {
+        setProfile(profileRes.data);
+        loadedSuperAdmin =
+          String(profileRes.data.role || "").toUpperCase() === "SUPER_ADMIN";
       }
 
-      if (settings.newPassword.length < 8) {
-        setNoticeType("error");
-        setNotice("Your new password must contain at least 8 characters.");
-        return;
+      if (loadedSuperAdmin) {
+        const [rulesRes, logsRes] = await Promise.all([
+          adminApi.getFareRules(token),
+          adminApi.getAuditLogs(token, 50),
+        ]);
+        if (rulesRes?.success && Array.isArray(rulesRes.data)) {
+          setFareRules(rulesRes.data);
+        }
+        if (logsRes?.success && Array.isArray(logsRes.data)) {
+          setAuditLogs(logsRes.data);
+        }
       }
-
-      if (settings.newPassword !== settings.confirmPassword) {
-        setNoticeType("error");
-        setNotice("New password and confirmation do not match.");
-        return;
-      }
+    } catch (err) {
+      setError(err.message || "Failed to load admin settings");
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    if (activeTab === "commission") {
-      if (
-        settings.commission === "" ||
-        !Number.isFinite(Number(settings.commission)) ||
-        Number(settings.commission) < 0
-      ) {
-        setNoticeType("error");
-        setNotice("Enter a valid commission amount of ₹0 or more.");
-        return;
-      }
+  useEffect(() => {
+    const t = setTimeout(loadSettingsData, 0);
+    return () => clearTimeout(t);
+  }, [loadSettingsData]);
 
-      if (
-        settings.minimumFare === "" ||
-        !Number.isFinite(Number(settings.minimumFare)) ||
-        Number(settings.minimumFare) < 0
-      ) {
-        setNoticeType("error");
-        setNotice("Enter a valid minimum fare of ₹0 or more.");
-        return;
-      }
-
-      if (
-        settings.cancellationWindow === "" ||
-        !Number.isFinite(Number(settings.cancellationWindow)) ||
-        Number(settings.cancellationWindow) < 0
-      ) {
-        setNoticeType("error");
-        setNotice("Enter a valid cancellation window of 0 minutes or more.");
-        return;
-      }
-    }
-
-    if (activeTab === "security") {
-      setSettings((previous) => ({
-        ...previous,
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      }));
-      setNoticeType("success");
-      setNotice(
-        "Validation passed. Connect your password API to update your account securely."
-      );
-      return;
-    }
-
-    setNoticeType("success");
-    setNotice(
-      "Settings validated in this session. Connect your backend API to persist these changes."
+  const handleRuleChange = (id, field, value) => {
+    setFareRules((prev) =>
+      prev.map((rule) => (rule.id === id ? { ...rule, [field]: value } : rule))
     );
   };
 
-  const resetSettings = () => {
-    setSettings(initialSettings);
-    setNotice("");
+  const handleSaveRule = async (rule) => {
+    const token = getAdminToken();
+    if (!token) return;
+    setSavingRuleId(rule.id);
+    setMessage("");
+    setError("");
+    try {
+      const res = await adminApi.updateFareRule(token, rule.id, {
+        base_fare: Number(rule.base_fare),
+        per_km_rate: Number(rule.per_km_rate),
+        per_min_rate: Number(rule.per_min_rate),
+        min_fare: Number(rule.min_fare),
+        surge_multiplier: Number(rule.surge_multiplier),
+        night_multiplier: Number(rule.night_multiplier),
+        is_active: Boolean(rule.is_active),
+      });
+      if (res.success) {
+        setMessage(`Updated fare rule for ${rule.display_name || rule.vehicle_type}.`);
+        await loadSettingsData();
+      } else {
+        setError(res.message || "Failed to save fare rule");
+      }
+    } catch (err) {
+      setError(err.message || "Network error saving fare rule");
+    } finally {
+      setSavingRuleId(null);
+    }
   };
 
-  const tabs = [
-    { id: "general", label: "General Profile", icon: UserRound },
-    { id: "security", label: "Security", icon: ShieldCheck },
-    { id: "notifications", label: "Notifications", icon: Bell },
-    { id: "commission", label: "Fare & Commission", icon: Wallet },
-    { id: "rides", label: "Ride Settings", icon: CarFront },
-  ];
-
-  const toggle = (key, label, description) => (
-    <div className="setting-toggle-row" key={key}>
-      <div className="setting-toggle-copy">
-        <strong>{label}</strong>
-        <span>{description}</span>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={settings[key]}
-        aria-label={label}
-        className={`setting-switch ${settings[key] ? "setting-switch-on" : ""}`}
-        onClick={() => updateSetting(key, !settings[key])}
-      >
-        <span />
-      </button>
-    </div>
-  );
-
-  const field = (label, key, options = {}) => (
-    <label className="settings-field" key={key}>
-      <span>{label}</span>
-      <input
-        type={options.type || "text"}
-        value={settings[key]}
-        onChange={(event) => updateSetting(key, event.target.value)}
-        placeholder={options.placeholder || ""}
-        min={options.min}
-        step={options.step}
-        autoComplete={options.autoComplete}
-        required={options.required}
-      />
-      {options.hint && <small>{options.hint}</small>}
-    </label>
-  );
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setMessage("");
+    setError("");
+    if (passwords.newPassword.length < 8) {
+      setError("New password must be at least 8 characters.");
+      return;
+    }
+    if (passwords.newPassword !== passwords.confirmPassword) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+    const token = getAdminToken();
+    if (!token) return;
+    try {
+      const res = await adminApi.changePassword(token, {
+        currentPassword: passwords.currentPassword,
+        newPassword: passwords.newPassword,
+      });
+      if (res.success) {
+        setMessage(res.message || "Password updated successfully.");
+        setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      } else {
+        setError(res.message || "Failed to change password");
+      }
+    } catch (err) {
+      setError(err.message || "Network error updating password");
+    }
+  };
 
   return (
-    <div className="settings-page">
-      <header className="settings-page-header">
+    <div className="rb-page">
+      <div className="rb-header">
         <div>
-          <span className="settings-eyebrow">ADMINISTRATION</span>
-          <h1>Settings</h1>
-          <p>Manage your account, platform rules and preferences.</p>
+          <h1>Admin Settings &amp; Configuration</h1>
+          <p>Manage admin credentials, live fare rules, and platform audit logs.</p>
         </div>
-        <div className="settings-header-icon">
-          <SettingsIcon size={23} />
-        </div>
-      </header>
-
-      {notice && (
-        <div
-          className={`settings-notice ${
-            noticeType === "error" ? "settings-notice-error" : ""
-          }`}
-          role="status"
-        >
-          {noticeType === "error" ? (
-            <ShieldCheck size={17} />
-          ) : (
-            <CheckCircle size={17} />
-          )}
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice("")} aria-label="Dismiss">
-            ×
+        <div className="rb-header-actions">
+          <button type="button" className="rb-btn" onClick={loadSettingsData} disabled={loading}>
+            <RefreshCw size={15} />
+            Refresh
           </button>
+        </div>
+      </div>
+
+      {error && <div className="rb-notice rb-notice-error">{error}</div>}
+      {message && <div className="rb-notice rb-notice-success">{message}</div>}
+
+      <div className="rb-tabs">
+        <button
+          type="button"
+          className={`rb-tab ${activeTab === "profile" ? "active" : ""}`}
+          onClick={() => setActiveTab("profile")}
+        >
+          Profile &amp; Security
+        </button>
+        {superAdmin && (
+          <>
+            <button
+              type="button"
+              className={`rb-tab ${activeTab === "fares" ? "active" : ""}`}
+              onClick={() => setActiveTab("fares")}
+            >
+              Fare Rules ({fareRules.length})
+            </button>
+            <button
+              type="button"
+              className={`rb-tab ${activeTab === "audit" ? "active" : ""}`}
+              onClick={() => setActiveTab("audit")}
+            >
+              Audit Logs ({auditLogs.length})
+            </button>
+          </>
+        )}
+      </div>
+
+      {(activeTab === "profile" || !superAdmin) && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: 16,
+          }}
+        >
+          <div className="rb-card" style={{ padding: 20 }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}>
+              <ShieldCheck size={18} color="#0284c7" />
+              Signed-In Admin Profile
+            </h3>
+            <div style={{ display: "grid", gap: 10, fontSize: 14 }}>
+              <div><strong>Name:</strong> {profile.full_name || profile.name || "Admin"}</div>
+              <div><strong>Email:</strong> {profile.email || "—"}</div>
+              <div><strong>Role:</strong> {profile.role || "ADMIN"}</div>
+              <div><strong>Phone:</strong> {profile.phone || "—"}</div>
+              <div><strong>Last Login:</strong> {formatDate(profile.last_login_at)}</div>
+            </div>
+          </div>
+
+          <div className="rb-card" style={{ padding: 20 }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: 16 }}>Change Admin Password</h3>
+            <form onSubmit={handleChangePassword}>
+              <div className="rb-form-row">
+                <label>Current Password</label>
+                <input
+                  type="password"
+                  className="rb-input"
+                  required
+                  value={passwords.currentPassword}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, currentPassword: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="rb-form-row">
+                <label>New Password</label>
+                <input
+                  type="password"
+                  className="rb-input"
+                  required
+                  value={passwords.newPassword}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, newPassword: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="rb-form-row">
+                <label>Confirm New Password</label>
+                <input
+                  type="password"
+                  className="rb-input"
+                  required
+                  value={passwords.confirmPassword}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, confirmPassword: e.target.value }))
+                  }
+                />
+              </div>
+              <button type="submit" className="rb-btn rb-btn-primary">
+                <Save size={15} />
+                Update Password
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
-      <div className="settings-layout">
-        <aside className="settings-nav-card">
-          <div className="settings-nav-title">SETTINGS MENU</div>
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              type="button"
-              key={id}
-              className={`settings-nav-item ${
-                activeTab === id ? "settings-nav-active" : ""
-              }`}
-              onClick={() => {
-                setActiveTab(id);
-                setNotice("");
-              }}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-            </button>
-          ))}
-          <div className="settings-nav-help">
-            <ShieldCheck size={19} />
-            <strong>Admin workspace</strong>
-            <span>Review changes before applying them to your live platform.</span>
+      {superAdmin && activeTab === "fares" && (
+        <div className="rb-card">
+          <div className="rb-table-wrap">
+            {fareRules.length === 0 ? (
+              <div className="rb-empty">No fare rules configured in database.</div>
+            ) : (
+              <table className="rb-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle Type</th>
+                    <th>Base Fare (₹)</th>
+                    <th>Per KM (₹)</th>
+                    <th>Per Min (₹)</th>
+                    <th>Min Fare (₹)</th>
+                    <th>Surge ×</th>
+                    <th>Night ×</th>
+                    <th>Active</th>
+                    <th>Save</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fareRules.map((rule) => (
+                    <tr key={rule.id}>
+                      <td>
+                        <div style={{ fontWeight: 700 }}>{rule.display_name || rule.vehicle_type}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{rule.vehicle_type}</div>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.5"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.base_fare ?? 0}
+                          onChange={(e) => handleRuleChange(rule.id, "base_fare", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.5"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.per_km_rate ?? 0}
+                          onChange={(e) => handleRuleChange(rule.id, "per_km_rate", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.5"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.per_min_rate ?? 0}
+                          onChange={(e) => handleRuleChange(rule.id, "per_min_rate", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.5"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.min_fare ?? 0}
+                          onChange={(e) => handleRuleChange(rule.id, "min_fare", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="rb-input"
+                          style={{ width: 70 }}
+                          value={rule.surge_multiplier ?? 1}
+                          onChange={(e) =>
+                            handleRuleChange(rule.id, "surge_multiplier", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="rb-input"
+                          style={{ width: 70 }}
+                          value={rule.night_multiplier ?? 1}
+                          onChange={(e) =>
+                            handleRuleChange(rule.id, "night_multiplier", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(rule.is_active)}
+                          onChange={(e) => handleRuleChange(rule.id, "is_active", e.target.checked)}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="rb-btn rb-btn-primary"
+                          style={{ padding: "6px 12px", fontSize: 12 }}
+                          disabled={savingRuleId === rule.id}
+                          onClick={() => handleSaveRule(rule)}
+                        >
+                          <Save size={13} />
+                          {savingRuleId === rule.id ? "Saving..." : "Save"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-        </aside>
+        </div>
+      )}
 
-        <form className="settings-content-card" onSubmit={saveSettings}>
-          {activeTab === "general" && (
-            <>
-              <div className="settings-section-heading">
-                <div className="settings-section-icon">
-                  <UserRound size={19} />
-                </div>
-                <div>
-                  <h2>General Profile</h2>
-                  <p>Update the contact details for your administrator account.</p>
-                </div>
-              </div>
-
-              <div className="settings-profile-banner">
-                <div className="settings-profile-avatar">
-                  <UserRound size={29} />
-                </div>
-                <div>
-                  <strong>{settings.name || "Admin User"}</strong>
-                  <span>Platform Administrator</span>
-                </div>
-                <span className="settings-role-badge">ADMIN</span>
-              </div>
-
-              <div className="settings-form-grid">
-                {field("Administrator Name", "name", {
-                  required: true,
-                  autoComplete: "name",
-                })}
-                {field("Email Address", "email", {
-                  type: "email",
-                  required: true,
-                  autoComplete: "email",
-                })}
-                {field("Phone Number", "phone", {
-                  type: "tel",
-                  required: true,
-                  autoComplete: "tel",
-                })}
-              </div>
-
-              <div className="settings-info-strip">
-                <Mail size={17} />
-                <span>Use an email address you can access for important account alerts.</span>
-              </div>
-            </>
-          )}
-
-          {activeTab === "security" && (
-            <>
-              <div className="settings-section-heading">
-                <div className="settings-section-icon">
-                  <ShieldCheck size={19} />
-                </div>
-                <div>
-                  <h2>Security & Password</h2>
-                  <p>Keep your administrator account protected.</p>
-                </div>
-              </div>
-
-              <div className="settings-security-banner">
-                <LockKeyhole size={24} />
-                <div>
-                  <strong>Protect your admin account</strong>
-                  <span>Use a unique password with at least 8 characters.</span>
-                </div>
-              </div>
-
-              <div className="settings-form-grid settings-single-column">
-                {field("Current Password", "currentPassword", {
-                  type: "password",
-                  required: true,
-                  autoComplete: "current-password",
-                })}
-                {field("New Password", "newPassword", {
-                  type: "password",
-                  required: true,
-                  autoComplete: "new-password",
-                  hint: "Minimum 8 characters.",
-                })}
-                {field("Confirm New Password", "confirmPassword", {
-                  type: "password",
-                  required: true,
-                  autoComplete: "new-password",
-                })}
-              </div>
-              <p className="settings-security-note">
-                This demo only validates the form. A secure backend endpoint is required
-                to verify and change your actual password.
-              </p>
-            </>
-          )}
-
-          {activeTab === "notifications" && (
-            <>
-              <div className="settings-section-heading">
-                <div className="settings-section-icon">
-                  <Bell size={19} />
-                </div>
-                <div>
-                  <h2>Notification Preferences</h2>
-                  <p>Choose which categories of alerts you want to receive.</p>
-                </div>
-              </div>
-
-              <div className="settings-toggle-list">
-                {toggle(
-                  "emailNotifications",
-                  "Email notifications",
-                  "Receive important platform updates by email."
-                )}
-                {toggle(
-                  "rideNotifications",
-                  "Ride activity",
-                  "Get alerts for new bookings, active rides and cancellations."
-                )}
-                {toggle(
-                  "paymentNotifications",
-                  "Payment alerts",
-                  "Receive payment success, failure and pending alerts."
-                )}
-                {toggle(
-                  "kycNotifications",
-                  "Driver KYC updates",
-                  "Get notified when drivers submit documents for review."
-                )}
-              </div>
-            </>
-          )}
-
-          {activeTab === "commission" && (
-            <>
-              <div className="settings-section-heading">
-                <div className="settings-section-icon">
-                  <Wallet size={19} />
-                </div>
-                <div>
-                  <h2>Fare & Commission</h2>
-                  <p>Configure the default fare rules for the platform.</p>
-                </div>
-              </div>
-
-              <div className="settings-commission-highlight">
-                <div className="settings-commission-icon">
-                  <Percent size={22} />
-                </div>
-                <div>
-                  <span>Current demo commission</span>
-                  <strong>₹{settings.commission || "0"} <small>/ completed ride</small></strong>
-                </div>
-              </div>
-
-              <div className="settings-form-grid">
-                {field("Platform Commission (₹)", "commission", {
-                  type: "number",
-                  min: "0",
-                  step: "0.01",
-                  required: true,
-                  hint: "Commission charged for each completed ride.",
-                })}
-                {field("Minimum Ride Fare (₹)", "minimumFare", {
-                  type: "number",
-                  min: "0",
-                  step: "1",
-                  required: true,
-                  hint: "Minimum fare allowed for a booking.",
-                })}
-                {field("Cancellation Window (minutes)", "cancellationWindow", {
-                  type: "number",
-                  min: "0",
-                  step: "1",
-                  required: true,
-                  hint: "Demo cancellation setting, in minutes.",
-                })}
-              </div>
-
-              <div className="settings-info-strip">
-                <Wallet size={17} />
-                <span>Changes here are only local until the backend commission and fare rules are connected.</span>
-              </div>
-            </>
-          )}
-
-          {activeTab === "rides" && (
-            <>
-              <div className="settings-section-heading">
-                <div className="settings-section-icon">
-                  <CarFront size={19} />
-                </div>
-                <div>
-                  <h2>Ride Settings</h2>
-                  <p>Configure demo booking and payment preferences.</p>
-                </div>
-              </div>
-
-              <div className="settings-toggle-list">
-                {toggle(
-                  "autoAssign",
-                  "Automatic driver assignment",
-                  "Allow the platform to assign an available driver automatically."
-                )}
-                {toggle(
-                  "allowCash",
-                  "Cash payments",
-                  "Allow customers to select cash as a payment method."
-                )}
-                {toggle(
-                  "allowOnlinePayment",
-                  "Online payments",
-                  "Allow customers to pay through supported online methods."
-                )}
-              </div>
-
-              <div className="settings-info-strip">
-                <Clock size={17} />
-                <span>These controls update the page state only. Connect the booking API before using them in production.</span>
-              </div>
-            </>
-          )}
-
-          <div className="settings-form-footer">
-            <button
-              type="button"
-              className="settings-reset-button"
-              onClick={resetSettings}
-            >
-              <RotateCcw size={15} />
-              Reset Demo Values
-            </button>
-            <button type="submit" className="settings-save-button">
-              <Save size={16} />
-              Save Changes
-            </button>
+      {superAdmin && activeTab === "audit" && (
+        <div className="rb-card">
+          <div className="rb-table-wrap">
+            {auditLogs.length === 0 ? (
+              <div className="rb-empty">No admin audit logs recorded yet.</div>
+            ) : (
+              <table className="rb-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Admin</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td style={{ fontSize: 12, color: "#64748b" }}>
+                        {formatDate(log.created_at)}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{log.admin_name || "Admin"}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{log.admin_email || ""}</div>
+                      </td>
+                      <td>
+                        <span className="rb-pill rb-pill-info">{log.action}</span>
+                      </td>
+                      <td className="rb-mono" style={{ fontSize: 12 }}>
+                        {log.target_type || "—"} #{log.target_id || "—"}
+                      </td>
+                      <td style={{ fontSize: 12, color: "#475569", maxWidth: 320 }}>
+                        {typeof log.details === "object"
+                          ? JSON.stringify(log.details)
+                          : log.details || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-        </form>
-      </div>
-
-      <p className="settings-demo-note">
-        Demo mode: changes are held in page state and will reset when the page reloads.
-      </p>
+        </div>
+      )}
     </div>
   );
 }
-
-export default SettingsPage;

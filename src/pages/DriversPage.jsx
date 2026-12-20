@@ -158,7 +158,7 @@ function DriverDrawer({ open, driverId, onClose, onToggleBlock, navigate }) {
               <div>
                 <h3>{d.full_name}</h3>
                 <p>
-                  <Star size={12} /> {(d.rating ?? 0).toFixed(1)} ·{" "}
+                  <Star size={12} /> {Number(d.rating ?? 0).toFixed(1)} ·{" "}
                   <CarFront size={12} /> {d.total_rides ?? 0} rides
                 </p>
               </div>
@@ -215,21 +215,21 @@ function DriverDrawer({ open, driverId, onClose, onToggleBlock, navigate }) {
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate("/admin/drivers/kyc")}
+                onClick={() => navigate("/driver-kyc")}
               >
                 <ShieldCheck size={14} /> KYC
               </button>
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate(`/admin/drivers/${d.driver_id}/documents`, { state: { from: "kyc" } })}
+                onClick={() => navigate(`/driver-documents/${d.driver_id}`, { state: { from: "kyc" } })}
               >
                 <FileText size={14} /> Documents
               </button>
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate("/admin/rides")}
+                onClick={() => navigate("/trip-management")}
               >
                 <CarFront size={14} /> Rides
               </button>
@@ -284,7 +284,8 @@ export default function DriversPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.getDrivers(token, { search });
+      const currentToken = getAdminToken();
+      const res = await adminApi.getDrivers(currentToken, { search });
       if (res?.success) setDrivers(res.data || []);
       else { setError(res?.message || "Failed to load drivers"); setDrivers([]); }
     } catch (err) {
@@ -630,9 +631,9 @@ export default function DriversPage() {
                         <RowMenu
                           driver={driver}
                           onView={() => { setDrawerDriverId(driver.driver_id); setDrawerOpen(true); }}
-                          onKyc={() => navigate("/admin/drivers/kyc")}
-                          onDocs={() => navigate(`/admin/drivers/${driver.driver_id}/documents`, { state: { from: "kyc" } })}
-                          onRides={() => navigate("/admin/rides")}
+                          onKyc={() => navigate("/driver-kyc")}
+                          onDocs={() => navigate(`/driver-documents/${driver.driver_id}`, { state: { from: "kyc" } })}
+                          onRides={() => navigate("/trip-management")}
                           onToggleBlock={(next) => handleToggleBlock(driver.driver_id, next)}
                         />
                       </td>

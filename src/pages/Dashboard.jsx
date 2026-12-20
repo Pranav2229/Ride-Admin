@@ -263,7 +263,7 @@
 //             {greeting}, Admin <span>👋</span>
 //           </h1>
 
-//           <p>Here's what's happening with RideBuddy today.</p>
+//           <p>Here's what's happening with Buddy Ride today.</p>
 //         </div>
 
 //         <div className="dashboard-date">
@@ -341,6 +341,7 @@
 
 
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Car,
   IndianRupee,
@@ -509,24 +510,28 @@ function Dashboard() {
       title: "Pending KYC",
       icon: ShieldCheck,
       fallbackLabel: "Drivers waiting KYC approval",
+      to: "/driver-kyc",
     },
     {
       key: "payment_disputes",
       title: "Payment Disputes",
       icon: CreditCard,
       fallbackLabel: "Payment disputes open",
+      to: "/payments",
     },
     {
       key: "stuck_rides",
       title: "Stuck Rides",
       icon: Clock,
       fallbackLabel: "Rides stuck in searching (>10 min)",
+      to: "/ride-requests",
     },
     {
       key: "pending_payouts",
       title: "Pending Payouts",
       icon: IndianRupee,
       fallbackLabel: "Pending driver payouts",
+      to: "/wallets",
     },
   ];
 
@@ -564,7 +569,7 @@ function Dashboard() {
             {greeting}, Admin <span>👋</span>
           </h1>
 
-          <p>Here's what's happening with RideBuddy today.</p>
+          <p>Here's what's happening with Buddy Ride today.</p>
         </div>
 
         <div className="dashboard-header-actions">
@@ -699,14 +704,12 @@ function Dashboard() {
                       </div>
                     )}
 
-                    {alert?.link && (
-                      <a
-                        className="dashboard-alert-link"
-                        href={alert.link}
-                      >
-                        View details <span>→</span>
-                      </a>
-                    )}
+                    <Link
+                      className="dashboard-alert-link"
+                      to={item.to}
+                    >
+                      View details <span>→</span>
+                    </Link>
                   </article>
                 );
               })}
