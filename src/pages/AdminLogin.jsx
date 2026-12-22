@@ -14,7 +14,7 @@
 
 // import "../styles/AdminLogin.css";
 
-// export default function AdminLogin({ onLogin }) {
+// export default function AdminLogin() {
 //   const navigate = useNavigate();
 
 //   const [email, setEmail] = useState("");
@@ -294,7 +294,7 @@
 // import { userApi, driverApi } from "../services/api";
 // import "../styles/AdminLogin.css";
 
-// export default function AdminLogin({ onLogin }) {
+// export default function AdminLogin() {
 //   const navigate = useNavigate();
 
 //   const [email, setEmail] = useState("");
@@ -686,7 +686,7 @@ import {
 import { adminApi } from "../services/api";
 import "../styles/AdminLogin.css";
 
-export default function AdminLogin({ onLogin }) {
+export default function AdminLogin() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");

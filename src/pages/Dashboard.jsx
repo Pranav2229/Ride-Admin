@@ -340,7 +340,7 @@
 
 
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Car,
@@ -357,10 +357,9 @@ import {
   RefreshCw,
   XCircle,
   CheckCircle,
-  MapPin,
 } from "lucide-react";
 
-import { adminApi } from "../services/api";
+import { adminApi, isSuperAdmin } from "../services/api";
 import "../styles/Dashboard.css";
 
 function Dashboard() {
@@ -401,7 +400,8 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardOverview();
+    const t = setTimeout(fetchDashboardOverview, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const kpis = overview?.kpis;
@@ -504,6 +504,7 @@ function Dashboard() {
     },
   ];
 
+  const superAdmin = isSuperAdmin();
   const alertCards = [
     {
       key: "pending_kyc",
@@ -518,6 +519,7 @@ function Dashboard() {
       icon: CreditCard,
       fallbackLabel: "Payment disputes open",
       to: "/payments",
+      superAdminOnly: true,
     },
     {
       key: "stuck_rides",
@@ -532,8 +534,9 @@ function Dashboard() {
       icon: IndianRupee,
       fallbackLabel: "Pending driver payouts",
       to: "/wallets",
+      superAdminOnly: true,
     },
-  ];
+  ].filter((item) => !item.superAdminOnly || superAdmin);
 
   const revenueData = charts?.revenue ?? [];
   const ridesData = charts?.rides ?? [];

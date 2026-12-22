@@ -1,4 +1,4 @@
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search,
 //   CheckCircle2,
@@ -1220,7 +1220,7 @@
 
 
 
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search, FileText, CheckCircle2, Clock3, XCircle, UserRound, CarFront,
 //   CreditCard, MapPin, IdCard, Eye, RotateCcw, ShieldCheck, CalendarDays,
@@ -1799,7 +1799,7 @@
 
 
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Search, FileText, CheckCircle2, Clock3, XCircle, UserRound, CarFront,
@@ -1929,11 +1929,15 @@ export default function DriverDocumentsPage() {
   // EFFECTS
   // ---------------------------------------------------
   useEffect(() => {
-    if (!isSingleMode) loadList(activeTab);
+    if (isSingleMode) return;
+    const t = setTimeout(() => loadList(activeTab), 0);
+    return () => clearTimeout(t);
   }, [activeTab, isSingleMode, loadList]);
 
   useEffect(() => {
-    if (selectedId) loadDetail(selectedId);
+    if (!selectedId) return;
+    const t = setTimeout(() => loadDetail(selectedId), 0);
+    return () => clearTimeout(t);
   }, [selectedId, loadDetail]);
 
   // ---------------------------------------------------

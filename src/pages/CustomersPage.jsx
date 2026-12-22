@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Users,
@@ -281,7 +281,7 @@ export default function CustomersPage() {
     </main>
   );
 }
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search,
 //   Users,

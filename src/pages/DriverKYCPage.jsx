@@ -1,6 +1,6 @@
 
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -10,9 +10,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  MapPin,
   CalendarDays,
-  BriefcaseBusiness,
   RotateCcw,
   Loader2,
   AlertCircle,
@@ -195,15 +193,19 @@ export default function DriverKYCPage() {
   }, []);
 
   useEffect(() => {
-    loadStats();
+    const t = setTimeout(loadStats, 0);
+    return () => clearTimeout(t);
   }, [loadStats]);
 
   useEffect(() => {
-    loadList(activeTab);
+    const t = setTimeout(() => loadList(activeTab), 0);
+    return () => clearTimeout(t);
   }, [activeTab, loadList]);
 
   useEffect(() => {
-    if (selectedId) loadDetail(selectedId);
+    if (!selectedId) return;
+    const t = setTimeout(() => loadDetail(selectedId), 0);
+    return () => clearTimeout(t);
   }, [selectedId, loadDetail]);
 
   // =====================================================
