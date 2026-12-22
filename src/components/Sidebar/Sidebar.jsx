@@ -1,5 +1,3 @@
-
-import React from "react";
 import { NavLink } from "react-router-dom";
 
 import {
@@ -9,84 +7,75 @@ import {
   ShieldCheck,
   Files,
   Radio,
+  BellRing,
   Route,
+  History,
+  CarFront,
+  CreditCard,
+  Wallet,
+  TicketPercent,
   ChartColumnIncreasing,
-  MapPin,
   Settings,
 } from "lucide-react";
 
+import { getAdminRole } from "../../services/api";
 import "../../styles/Sidebar.css";
 
 function Sidebar() {
+  const role = getAdminRole();
+
   const menuItems = [
-    {
-      name: "Dashboard",
-      path: "/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      name: "Customers",
-      path: "/customers",
-      icon: Users,
-    },
-    {
-      name: "Drivers",
-      path: "/drivers",
-      icon: UserRound,
-    },
-    {
-      name: "Driver KYC",
-      path: "/driver-kyc",
-      icon: ShieldCheck,
-    },
-    {
-      name: "Driver Documents",
-      path: "/driver-documents",
-      icon: Files,
-    },
-    // {
-    //   name: "Live Rides",
-    //   path: "/live-rides",
-    //   icon: Radio,
-    // },
-    // {
-    //   name: "Trip Management",
-    //   path: "/trip-management",
-    //   icon: Route,
-    // },
-    // {
-    //   name: "Revenue & Reports",
-    //   path: "/reports",
-    //   icon: ChartColumnIncreasing,
-    // },
-    // {
-    //   name: "Settings",
-    //   path: "/settings",
-    //   icon: Settings,
-    // },
+    { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+    { name: "Live Rides", path: "/live-rides", icon: Radio },
+    { name: "Ride Requests", path: "/ride-requests", icon: BellRing },
+    { name: "Trip Management", path: "/trip-management", icon: Route },
+    { name: "Ride History", path: "/ride-history", icon: History },
+    { name: "Customers", path: "/customers", icon: Users },
+    { name: "Drivers", path: "/drivers", icon: UserRound },
+    { name: "Driver KYC", path: "/driver-kyc", icon: ShieldCheck },
+    { name: "Driver Documents", path: "/driver-documents", icon: Files },
+    { name: "Vehicles", path: "/vehicles", icon: CarFront },
+    { name: "Payments", path: "/payments", icon: CreditCard, roles: ["SUPER_ADMIN"] },
+    { name: "Wallets & Payouts", path: "/wallets", icon: Wallet, roles: ["SUPER_ADMIN"] },
+    { name: "Offers & Coupons", path: "/offers", icon: TicketPercent, roles: ["SUPER_ADMIN"] },
+    { name: "Revenue & Reports", path: "/reports", icon: ChartColumnIncreasing, roles: ["SUPER_ADMIN"] },
+    { name: "Settings", path: "/settings", icon: Settings },
   ];
+
+  const visibleMenuItems = menuItems.filter(
+    (item) => !item.roles || item.roles.includes(role)
+  );
 
   return (
     <aside className="sidebar">
       {/* Brand */}
       <div className="sidebar-logo">
         <div className="logo-pin">
-          <MapPin size={25} strokeWidth={3} />
+          <img
+            src="/buddyride-logo.png"
+            alt="Buddy Ride"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 9,
+              objectFit: "cover",
+              background: "#ffffff",
+              padding: 2,
+            }}
+          />
         </div>
 
         <div className="logo-text">
-          <h1>RideBuddy</h1>
+          <h1>Buddy Ride</h1>
           <p>ADMIN PANEL</p>
         </div>
       </div>
 
       {/* Navigation */}
       <nav className="sidebar-nav">
-        <div className="sidebar-section-label">
-          MAIN MENU
-        </div>
+        <div className="sidebar-section-label">MAIN MENU</div>
 
-        {menuItems.map((item) => {
+        {visibleMenuItems.map((item) => {
           const Icon = item.icon;
 
           return (
@@ -105,9 +94,7 @@ function Sidebar() {
                 strokeWidth={2.2}
               />
 
-              <span className="sidebar-item-text">
-                {item.name}
-              </span>
+              <span className="sidebar-item-text">{item.name}</span>
             </NavLink>
           );
         })}
@@ -119,22 +106,27 @@ function Sidebar() {
 
         <div className="sidebar-footer-brand">
           <div className="sidebar-footer-pin">
-            <MapPin size={17} />
+            <img
+              src="/buddyride-logo.png"
+              alt="Buddy Ride"
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 6,
+                objectFit: "cover",
+                background: "#ffffff",
+                padding: 1,
+              }}
+            />
           </div>
 
           <div>
-            <p className="sidebar-footer-title">
-              RideBuddy
-            </p>
-            <p className="sidebar-footer-subtitle">
-              Admin Dashboard
-            </p>
+            <p className="sidebar-footer-title">Buddy Ride</p>
+            <p className="sidebar-footer-subtitle">Admin Dashboard</p>
           </div>
         </div>
 
-        <p className="sidebar-copyright">
-          © 2026 RideBuddy
-        </p>
+        <p className="sidebar-copyright">© 2026 Buddy Ride</p>
       </div>
     </aside>
   );

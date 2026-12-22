@@ -1,4 +1,4 @@
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search,
 //   CheckCircle2,
@@ -1220,7 +1220,7 @@
 
 
 
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search, FileText, CheckCircle2, Clock3, XCircle, UserRound, CarFront,
 //   CreditCard, MapPin, IdCard, Eye, RotateCcw, ShieldCheck, CalendarDays,
@@ -1799,7 +1799,7 @@
 
 
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Search, FileText, CheckCircle2, Clock3, XCircle, UserRound, CarFront,
@@ -1929,11 +1929,15 @@ export default function DriverDocumentsPage() {
   // EFFECTS
   // ---------------------------------------------------
   useEffect(() => {
-    if (!isSingleMode) loadList(activeTab);
+    if (isSingleMode) return;
+    const t = setTimeout(() => loadList(activeTab), 0);
+    return () => clearTimeout(t);
   }, [activeTab, isSingleMode, loadList]);
 
   useEffect(() => {
-    if (selectedId) loadDetail(selectedId);
+    if (!selectedId) return;
+    const t = setTimeout(() => loadDetail(selectedId), 0);
+    return () => clearTimeout(t);
   }, [selectedId, loadDetail]);
 
   // ---------------------------------------------------
@@ -1963,7 +1967,14 @@ export default function DriverDocumentsPage() {
         token, driverId, documentKey, newStatus, reason
       );
       if (res?.success) {
-        setMessage(`${documentKey} marked as ${newStatus.toLowerCase()}.`);
+        const overall = res?.data?.overall_status;
+        if (newStatus === "VERIFIED" && overall === "APPROVED") {
+          setMessage(`${documentKey} verified. Documents and Vehicle complete — Driver KYC is now APPROVED!`);
+        } else if (newStatus === "VERIFIED" && res?.data?.docs_approved && !res?.data?.vehicle_verified) {
+          setMessage(`${documentKey} verified. All documents approved — verify the Vehicle in Driver KYC to complete approval.`);
+        } else {
+          setMessage(`${documentKey} marked as ${newStatus.toLowerCase()}.`);
+        }
         setPreviewDocument(null);
         setRejectState(null);
         await loadDetail(driverId);
@@ -2004,7 +2015,7 @@ export default function DriverDocumentsPage() {
   };
 
   const goBackToKyc = () => {
-    navigate("/admin/drivers/kyc");
+    navigate("/driver-kyc");
   };
 
   // ---------------------------------------------------

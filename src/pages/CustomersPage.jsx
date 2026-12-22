@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Users,
@@ -40,7 +40,8 @@ export default function CustomersPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.getCustomers(token, { search });
+      const currentToken = getAdminToken();
+      const res = await adminApi.getCustomers(currentToken, { search });
 
       if (res?.success) {
         setCustomers(res.data || []);
@@ -280,7 +281,7 @@ export default function CustomersPage() {
     </main>
   );
 }
-// import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   Search,
 //   Users,

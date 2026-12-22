@@ -1,6 +1,6 @@
 
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -10,9 +10,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  MapPin,
   CalendarDays,
-  BriefcaseBusiness,
   RotateCcw,
   Loader2,
   AlertCircle,
@@ -88,7 +86,7 @@ function computeVehicleStatus(vehicle) {
 }
 
 function computeBankStatus(bank) {
-  if (!bank) return "PENDING";
+  if (!bank) return "OPTIONAL";
   const s = (bank.verification_status || "").toUpperCase();
   if (s === "APPROVED" || s === "VERIFIED") return "VERIFIED";
   if (s === "REJECTED") return "REJECTED";
@@ -195,15 +193,19 @@ export default function DriverKYCPage() {
   }, []);
 
   useEffect(() => {
-    loadStats();
+    const t = setTimeout(loadStats, 0);
+    return () => clearTimeout(t);
   }, [loadStats]);
 
   useEffect(() => {
-    loadList(activeTab);
+    const t = setTimeout(() => loadList(activeTab), 0);
+    return () => clearTimeout(t);
   }, [activeTab, loadList]);
 
   useEffect(() => {
-    if (selectedId) loadDetail(selectedId);
+    if (!selectedId) return;
+    const t = setTimeout(() => loadDetail(selectedId), 0);
+    return () => clearTimeout(t);
   }, [selectedId, loadDetail]);
 
   // =====================================================
@@ -237,8 +239,7 @@ export default function DriverKYCPage() {
 
   const allVerified =
     docSection.status === "VERIFIED" &&
-    vehicleStatus === "VERIFIED" &&
-    bankStatus === "VERIFIED";
+    vehicleStatus === "VERIFIED";
 
   const hasRejected =
     docSection.status === "REJECTED" ||
@@ -304,7 +305,15 @@ export default function DriverKYCPage() {
         null
       );
       if (res?.success) {
-        flash(`${section} verified.`);
+        if (section === "vehicle") {
+          flash(
+            res?.data?.overall_status === "APPROVED"
+              ? "Vehicle verified! Driver KYC is now APPROVED."
+              : "Vehicle verified. Driver stays Pending until all documents are also verified."
+          );
+        } else {
+          flash(`${section} verified.`);
+        }
         await refreshAll();
       } else {
         flash(res?.message || "Failed", "error");
@@ -361,7 +370,7 @@ export default function DriverKYCPage() {
   // Navigate to docs page
   const goToDocuments = () => {
     if (!selectedDriver) return;
-    navigate(`/driver-documents`, {
+    navigate(`/driver-documents/${selectedDriver.driver_id}`, {
       state: { from: "kyc" },
     });
   };
@@ -608,7 +617,7 @@ export default function DriverKYCPage() {
                   </p>
                   <p className="kyc-profile-meta">
                     <Star size={12} />
-                    {(detail?.driver?.rating ?? 0).toFixed?.(1) ?? "0.0"} ·{" "}
+                    {Number(detail?.driver?.rating ?? 0).toFixed(1)} ·{" "}
                     <Car size={12} />
                     {detail?.driver?.total_rides ?? 0} rides
                   </p>
@@ -635,12 +644,12 @@ export default function DriverKYCPage() {
                 {[
                   { key: "documents", label: "Documents", status: docSection.status, Icon: FileText },
                   { key: "vehicle", label: "Vehicle", status: vehicleStatus, Icon: Car },
-                  { key: "bank", label: "Bank", status: bankStatus, Icon: Landmark },
+                  { key: "bank", label: "Bank (Opt)", status: bankStatus, Icon: Landmark },
                 ].map(({ key, label, status, Icon }) => (
                   <button
                     key={key}
                     type="button"
-                    className={`kyc-section-tab ${activeSection === key ? "active" : ""} kyc-sec-${status.toLowerCase()}`}
+                    className={`kyc-section-tab ${activeSection === key ? "active" : ""} kyc-sec-${(status === "OPTIONAL" ? "verified" : status).toLowerCase()}`}
                     onClick={() => setActiveSection(key)}
                   >
                     <Icon size={14} />
@@ -759,11 +768,16 @@ export default function DriverKYCPage() {
                 {/* BANK TAB */}
                 {activeSection === "bank" && (
                   <div className="kyc-section-content">
-                    <div className={`kyc-status-banner kyc-status-${bankStatus.toLowerCase()}`}>
+                    <div
+                      className={`kyc-status-banner kyc-status-${(
+                        bankStatus === "OPTIONAL" ? "pending" : bankStatus
+                      ).toLowerCase()}`}
+                    >
                       <CreditCard size={16} />
                       <span>
                         {bankStatus === "VERIFIED" && "Bank verified"}
-                        {bankStatus === "PENDING" && "Bank pending verification"}
+                        {bankStatus === "PENDING" && "Bank pending verification (Optional)"}
+                        {bankStatus === "OPTIONAL" && "No bank details submitted (Optional)"}
                         {bankStatus === "REJECTED" && "Bank rejected"}
                       </span>
                     </div>
@@ -771,7 +785,7 @@ export default function DriverKYCPage() {
                     {!bank ? (
                       <div className="kyc-empty-inline">
                         <AlertCircle size={18} />
-                        <span>No bank details submitted.</span>
+                        <span>No bank details submitted. Bank is optional for KYC approval.</span>
                       </div>
                     ) : (
                       <>
@@ -822,7 +836,7 @@ export default function DriverKYCPage() {
                     <div className="kyc-warning-banner">
                       <AlertCircle size={15} />
                       <span>
-                        Not all sections verified. Approving will force-approve everything.
+                        Verify both Documents and Vehicle before approval (Bank is optional). Approve Full KYC will approve all required sections.
                       </span>
                     </div>
                   )}

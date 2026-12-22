@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, Users, UserRound, Phone, Star, CarFront, CheckCircle, Ban,
   ChevronDown, RotateCcw, Wallet, AlertCircle, Eye, ShieldCheck, FileText,
-  MoreVertical, X, Mail, CalendarDays, Landmark, Loader2, ArrowRight,
-  ShieldAlert, CheckCircle2, Clock,
+  MoreVertical, X, Mail, CalendarDays, Landmark, Loader2,
+  CheckCircle2, Clock,
 } from "lucide-react";
 
 import { adminApi } from "../services/api";
@@ -109,12 +109,20 @@ function DriverDrawer({ open, driverId, onClose, onToggleBlock, navigate }) {
     const token = getAdminToken();
     if (!token) return;
 
-    setLoading(true);
-    setDetail(null);
-    adminApi.getKycDetail(token, driverId)
-      .then((res) => setDetail(res?.success ? res.data : null))
-      .catch((e) => console.error("Drawer detail error:", e.message))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    const t = setTimeout(() => {
+      if (cancelled) return;
+      setLoading(true);
+      setDetail(null);
+      adminApi.getKycDetail(token, driverId)
+        .then((res) => { if (!cancelled) setDetail(res?.success ? res.data : null); })
+        .catch((e) => console.error("Drawer detail error:", e.message))
+        .finally(() => { if (!cancelled) setLoading(false); });
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [open, driverId]);
 
   useEffect(() => {
@@ -158,7 +166,7 @@ function DriverDrawer({ open, driverId, onClose, onToggleBlock, navigate }) {
               <div>
                 <h3>{d.full_name}</h3>
                 <p>
-                  <Star size={12} /> {(d.rating ?? 0).toFixed(1)} ·{" "}
+                  <Star size={12} /> {Number(d.rating ?? 0).toFixed(1)} ·{" "}
                   <CarFront size={12} /> {d.total_rides ?? 0} rides
                 </p>
               </div>
@@ -215,21 +223,21 @@ function DriverDrawer({ open, driverId, onClose, onToggleBlock, navigate }) {
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate("/admin/drivers/kyc")}
+                onClick={() => navigate("/driver-kyc")}
               >
                 <ShieldCheck size={14} /> KYC
               </button>
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate(`/admin/drivers/${d.driver_id}/documents`, { state: { from: "kyc" } })}
+                onClick={() => navigate(`/driver-documents/${d.driver_id}`, { state: { from: "kyc" } })}
               >
                 <FileText size={14} /> Documents
               </button>
               <button
                 type="button"
                 className="driver-drawer-action-btn"
-                onClick={() => navigate("/admin/rides")}
+                onClick={() => navigate("/trip-management")}
               >
                 <CarFront size={14} /> Rides
               </button>
@@ -268,7 +276,6 @@ export default function DriversPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState("success");
-  const [actionLoading, setActionLoading] = useState(null);
 
   // Drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -284,7 +291,8 @@ export default function DriversPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.getDrivers(token, { search });
+      const currentToken = getAdminToken();
+      const res = await adminApi.getDrivers(currentToken, { search });
       if (res?.success) setDrivers(res.data || []);
       else { setError(res?.message || "Failed to load drivers"); setDrivers([]); }
     } catch (err) {
@@ -307,7 +315,6 @@ export default function DriversPage() {
     const action = blockNext ? "block" : "unblock";
     if (!window.confirm(`Are you sure you want to ${action} this driver?`)) return;
 
-    setActionLoading(driverId);
     try {
       const res = await adminApi.toggleDriverBlock(token, driverId, blockNext);
       if (res?.success) {
@@ -332,8 +339,6 @@ export default function DriversPage() {
     } catch (e) {
       setNoticeType("error");
       setNotice(e.message || "Failed to update");
-    } finally {
-      setActionLoading(null);
     }
   };
 
@@ -630,9 +635,9 @@ export default function DriversPage() {
                         <RowMenu
                           driver={driver}
                           onView={() => { setDrawerDriverId(driver.driver_id); setDrawerOpen(true); }}
-                          onKyc={() => navigate("/admin/drivers/kyc")}
-                          onDocs={() => navigate(`/admin/drivers/${driver.driver_id}/documents`, { state: { from: "kyc" } })}
-                          onRides={() => navigate("/admin/rides")}
+                          onKyc={() => navigate("/driver-kyc")}
+                          onDocs={() => navigate(`/driver-documents/${driver.driver_id}`, { state: { from: "kyc" } })}
+                          onRides={() => navigate("/trip-management")}
                           onToggleBlock={(next) => handleToggleBlock(driver.driver_id, next)}
                         />
                       </td>

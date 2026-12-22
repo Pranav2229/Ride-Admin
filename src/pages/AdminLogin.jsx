@@ -14,7 +14,7 @@
 
 // import "../styles/AdminLogin.css";
 
-// export default function AdminLogin({ onLogin }) {
+// export default function AdminLogin() {
 //   const navigate = useNavigate();
 
 //   const [email, setEmail] = useState("");
@@ -294,7 +294,7 @@
 // import { userApi, driverApi } from "../services/api";
 // import "../styles/AdminLogin.css";
 
-// export default function AdminLogin({ onLogin }) {
+// export default function AdminLogin() {
 //   const navigate = useNavigate();
 
 //   const [email, setEmail] = useState("");
@@ -686,7 +686,7 @@ import {
 import { adminApi } from "../services/api";
 import "../styles/AdminLogin.css";
 
-export default function AdminLogin({ onLogin }) {
+export default function AdminLogin() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -764,13 +764,22 @@ export default function AdminLogin({ onLogin }) {
       <section className="admin-login-card">
         <div className="admin-login-brand">
           <div className="login-brand-logo">
-            <span className="login-logo-icon">
-              <MapPin size={38} fill="currentColor" />
-              <CarFront size={19} className="login-car-icon" />
-            </span>
+            <img
+              src="/buddyride-logo.png"
+              alt="Buddy Ride"
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 14,
+                objectFit: "cover",
+                background: "#ffffff",
+                padding: 3,
+                boxShadow: "0 8px 20px rgba(0, 0, 0, 0.25)",
+              }}
+            />
 
             <span className="login-brand-name">
-              Ride<span>Buddy</span>
+              Buddy<span>Ride</span>
             </span>
           </div>
 
@@ -849,7 +858,7 @@ export default function AdminLogin({ onLogin }) {
 
         <div className="admin-login-form-panel">
           <div className="login-form-heading">
-            <h2>Ride Buddy Login</h2>
+            <h2>Buddy Ride Login</h2>
             <p>Enter your admin credentials to continue.</p>
           </div>
 

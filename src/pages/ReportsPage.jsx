@@ -1,385 +1,331 @@
+import { useCallback, useEffect, useState } from "react";
+import { Download, RefreshCw } from "lucide-react";
+import { adminApi, getAdminToken } from "../services/api";
+import "../styles/AdminSharedPages.css";
 
-import React, { useMemo, useState } from "react";
-import {
-  Wallet,
-  TrendingUp,
-  CarFront,
-  IndianRupee,
-  Download,
-  Search,
-  RotateCcw,
-  ArrowUpRight,
-  ArrowDownRight,
-  CalendarDays,
-  FileText,
-} from "lucide-react";
-import "../styles/ReportsPage.css";
+export default function ReportsPage() {
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [data, setData] = useState({
+    summary: {
+      completed_rides: 0,
+      gross_revenue: 0,
+      total_commission: 0,
+      total_driver_net: 0,
+      total_tax: 0,
+      total_discount: 0,
+    },
+    monthly: [],
+    payment_methods: [],
+    transactions: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-const initialTransactions = [
-  { id: "RB2401", driver: "Ramesh Patel", date: "2026-10-13", fare: 450, commission: 15, payment: "Paid", method: "UPI" },
-  { id: "RB2402", driver: "Suresh Kumar", date: "2026-10-13", fare: 320, commission: 15, payment: "Paid", method: "Cash" },
-  { id: "RB2403", driver: "Vikram Singh", date: "2026-10-12", fare: 680, commission: 15, payment: "Pending", method: "Card" },
-  { id: "RB2404", driver: "Arun Kumar", date: "2026-10-12", fare: 250, commission: 15, payment: "Paid", method: "UPI" },
-  { id: "RB2405", driver: "Santosh Yadav", date: "2026-10-11", fare: 520, commission: 15, payment: "Failed", method: "UPI" },
-  { id: "RB2406", driver: "Mahesh Pawar", date: "2026-10-10", fare: 390, commission: 15, payment: "Paid", method: "Cash" },
-  { id: "RB2407", driver: "Amit Desai", date: "2026-10-09", fare: 760, commission: 15, payment: "Paid", method: "Card" },
-  { id: "RB2408", driver: "Pooja Sharma", date: "2026-10-08", fare: 410, commission: 15, payment: "Pending", method: "UPI" },
-];
+  const loadReports = useCallback(async () => {
+    const token = getAdminToken();
+    if (!token) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await adminApi.getReports(token, { from: fromDate, to: toDate });
+      if (res.success && res.data) {
+        setData(res.data);
+      } else {
+        setError(res.message || "Failed to load financial reports");
+      }
+    } catch (err) {
+      setError(err.message || "Network error loading reports");
+    } finally {
+      setLoading(false);
+    }
+  }, [fromDate, toDate]);
 
-const monthlyRevenue = [
-  { month: "May", revenue: 18500 },
-  { month: "Jun", revenue: 22800 },
-  { month: "Jul", revenue: 21400 },
-  { month: "Aug", revenue: 28700 },
-  { month: "Sep", revenue: 26300 },
-  { month: "Oct", revenue: 32400 },
-];
+  useEffect(() => {
+    const t = setTimeout(loadReports, 0);
+    return () => clearTimeout(t);
+  }, [loadReports]);
 
-const currency = (amount) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const summary = data.summary || {};
+  const monthly = data.monthly || [];
+  const paymentMethods = data.payment_methods || [];
+  const transactions = data.transactions || [];
+  const maxRevenue = Math.max(1, ...monthly.map((m) => Number(m.revenue || 0)));
 
-function ReportsPage() {
-  const [transactions] = useState(initialTransactions);
-  const [search, setSearch] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("All Status");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-
-  const filteredTransactions = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    return transactions.filter((item) => {
-      const matchesSearch =
-        item.id.toLowerCase().includes(term) ||
-        item.driver.toLowerCase().includes(term) ||
-        item.method.toLowerCase().includes(term);
-
-      const matchesStatus =
-        paymentFilter === "All Status" || item.payment === paymentFilter;
-
-      const matchesStart = !startDate || item.date >= startDate;
-      const matchesEnd = !endDate || item.date <= endDate;
-
-      return matchesSearch && matchesStatus && matchesStart && matchesEnd;
-    });
-  }, [transactions, search, paymentFilter, startDate, endDate]);
-
-  const paidTransactions = transactions.filter((item) => item.payment === "Paid");
-  const totalRevenue = paidTransactions.reduce((sum, item) => sum + item.fare, 0);
-  const commissionEarned = paidTransactions.reduce(
-    (sum, item) => sum + item.commission,
-    0
-  );
-  const totalRides = transactions.length;
-  const maxRevenue = Math.max(...monthlyRevenue.map((item) => item.revenue));
-
-  const resetFilters = () => {
-    setSearch("");
-    setPaymentFilter("All Status");
-    setStartDate("");
-    setEndDate("");
-  };
-
-  const exportCSV = () => {
+  const exportCsv = () => {
     const headers = [
       "Ride ID",
-      "Driver",
       "Date",
-      "Fare (INR)",
-      "Commission (INR)",
+      "Customer",
+      "Driver",
+      "Final Fare",
+      "Commission",
+      "Driver Net",
+      "Discount",
+      "Method",
       "Payment Status",
-      "Payment Method",
     ];
-
-    const rows = filteredTransactions.map((item) => [
-      item.id,
-      item.driver,
-      item.date,
-      item.fare,
-      item.commission,
-      item.payment,
-      item.method,
+    const rows = transactions.map((t) => [
+      t.ride_unique_id || t.id,
+      t.created_at || "",
+      t.customer_name || "",
+      t.driver_name || "",
+      Number(t.final_amount || 0).toFixed(2),
+      Number(t.commission_amount || 0).toFixed(2),
+      Number(t.net_amount || 0).toFixed(2),
+      Number(t.discount_amount || 0).toFixed(2),
+      t.payment_method || "",
+      t.payment_status || "",
     ]);
-
     const csv = [headers, ...rows]
-      .map((row) =>
-        row
-          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
-          .join(",")
-      )
-      .join("\r\n");
-
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
-    });
+      .map((line) => line.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ridebuddy-revenue-report.csv";
-    document.body.appendChild(link);
+    link.download = "buddyride-revenue-report.csv";
     link.click();
-    link.remove();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="reports-page">
-      <header className="reports-header">
+    <div className="rb-page">
+      <div className="rb-header">
         <div>
-          <span className="reports-eyebrow">FINANCE & ANALYTICS</span>
-          <h1>Revenue &amp; Reports</h1>
-          <p>Track ride revenue, platform commission and payment activity.</p>
+          <h1>Revenue &amp; Financial Reports</h1>
+          <p>Platform gross revenue, admin commission, driver net payouts, and payment channel analytics.</p>
         </div>
-        <button className="reports-export-button" onClick={exportCSV}>
-          <Download size={16} />
-          Export CSV
-        </button>
-      </header>
+        <div className="rb-header-actions">
+          <button
+            type="button"
+            className="rb-btn"
+            onClick={exportCsv}
+            disabled={transactions.length === 0}
+          >
+            <Download size={15} />
+            Export CSV
+          </button>
+          <button type="button" className="rb-btn" onClick={loadReports} disabled={loading}>
+            <RefreshCw size={15} />
+            Refresh
+          </button>
+        </div>
+      </div>
 
-      <section className="reports-summary">
-        <article className="report-stat-card">
-          <div className="report-stat-icon report-yellow">
-            <Wallet size={21} />
-          </div>
-          <div className="report-stat-content">
-            <span>Total Revenue Collected</span>
-            <strong>{currency(totalRevenue)}</strong>
-            <small className="report-positive">
-              <ArrowUpRight size={14} /> Demo totals
-            </small>
-          </div>
-        </article>
+      {error && <div className="rb-notice rb-notice-error">{error}</div>}
 
-        <article className="report-stat-card">
-          <div className="report-stat-icon report-green">
-            <TrendingUp size={21} />
-          </div>
-          <div className="report-stat-content">
-            <span>Platform Commission</span>
-            <strong>{currency(commissionEarned)}</strong>
-            <small className="report-positive">
-              <ArrowUpRight size={14} /> ₹15 per paid ride
-            </small>
-          </div>
-        </article>
+      <div className="rb-card" style={{ padding: 16 }}>
+        <div className="rb-filter-group">
+          <label style={{ fontSize: 13, fontWeight: 600, color: "#475569" }}>
+            Date Range:
+          </label>
+          <input
+            type="date"
+            className="rb-input"
+            style={{ width: 160 }}
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+          <span style={{ color: "#64748b" }}>to</span>
+          <input
+            type="date"
+            className="rb-input"
+            style={{ width: 160 }}
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              className="rb-btn"
+              onClick={() => {
+                setFromDate("");
+                setToDate("");
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
 
-        <article className="report-stat-card">
-          <div className="report-stat-icon report-blue">
-            <CarFront size={21} />
+      <div className="rb-stats-grid">
+        <div className="rb-stat-card">
+          <div className="rb-stat-label">Completed Rides</div>
+          <div className="rb-stat-value">{Number(summary.completed_rides || 0)}</div>
+        </div>
+        <div className="rb-stat-card">
+          <div className="rb-stat-label">Gross Revenue</div>
+          <div className="rb-stat-value">₹{Number(summary.gross_revenue || 0).toFixed(2)}</div>
+        </div>
+        <div className="rb-stat-card">
+          <div className="rb-stat-label">Platform Commission</div>
+          <div className="rb-stat-value" style={{ color: "#047857" }}>
+            ₹{Number(summary.total_commission || 0).toFixed(2)}
           </div>
-          <div className="report-stat-content">
-            <span>Total Recorded Rides</span>
-            <strong>{totalRides}</strong>
-            <small className="report-neutral">Sample transactions</small>
+        </div>
+        <div className="rb-stat-card">
+          <div className="rb-stat-label">Driver Net Earnings</div>
+          <div className="rb-stat-value" style={{ color: "#1d4ed8" }}>
+            ₹{Number(summary.total_driver_net || 0).toFixed(2)}
           </div>
-        </article>
+        </div>
+        <div className="rb-stat-card">
+          <div className="rb-stat-label">Promo Discounts</div>
+          <div className="rb-stat-value" style={{ color: "#b45309" }}>
+            ₹{Number(summary.total_discount || 0).toFixed(2)}
+          </div>
+        </div>
+      </div>
 
-        <article className="report-stat-card">
-          <div className="report-stat-icon report-purple">
-            <IndianRupee size={21} />
-          </div>
-          <div className="report-stat-content">
-            <span>Average Paid Fare</span>
-            <strong>
-              {currency(
-                paidTransactions.length
-                  ? Math.round(totalRevenue / paidTransactions.length)
-                  : 0
-              )}
-            </strong>
-            <small className="report-neutral">Per paid ride</small>
-          </div>
-        </article>
-      </section>
-
-      <section className="reports-chart-card">
-        <div className="reports-section-heading">
-          <div>
-            <h2>Revenue Overview</h2>
-            <p>Monthly revenue trend across the platform</p>
-          </div>
-          <span className="reports-chart-label">
-            <span /> Revenue (₹)
-          </span>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+          gap: 16,
+        }}
+      >
+        <div className="rb-card" style={{ padding: 18 }}>
+          <h3 style={{ margin: "0 0 14px", fontSize: 15 }}>Monthly Revenue Breakdown</h3>
+          {loading ? (
+            <div className="rb-empty">Loading monthly trend...</div>
+          ) : monthly.length === 0 ? (
+            <div className="rb-empty">No completed ride revenue in this period.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 12 }}>
+              {monthly.map((m) => {
+                const pct = Math.max(4, Math.round((Number(m.revenue || 0) / maxRevenue) * 100));
+                return (
+                  <div key={m.month}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 12,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span style={{ fontWeight: 700 }}>{m.month}</span>
+                      <span style={{ color: "#475569" }}>
+                        {m.rides} rides • ₹{Number(m.revenue || 0).toFixed(2)} (Comm ₹
+                        {Number(m.commission || 0).toFixed(2)})
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        height: 10,
+                        borderRadius: 999,
+                        background: "#f1f5f9",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${pct}%`,
+                          height: "100%",
+                          background: "#0284c7",
+                          borderRadius: 999,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="reports-chart">
-          <div className="reports-chart-axis">
-            <span>₹35k</span>
-            <span>₹25k</span>
-            <span>₹15k</span>
-            <span>₹5k</span>
-            <span>₹0</span>
-          </div>
-          <div className="reports-chart-plot">
-            {[35000, 25000, 15000, 5000, 0].map((tick) => (
-              <div
-                className="reports-chart-gridline"
-                style={{ bottom: `${(tick / 35000) * 100}%` }}
-                key={tick}
-              />
-            ))}
-            <div className="reports-bars">
-              {monthlyRevenue.map((item) => (
-                <div className="reports-bar-column" key={item.month}>
-                  <span className="reports-bar-value">
-                    {(item.revenue / 1000).toFixed(1)}k
-                  </span>
-                  <div
-                    className={`reports-bar ${
-                      item.month === "Oct" ? "reports-bar-current" : ""
-                    }`}
-                    style={{
-                      height: `${(item.revenue / maxRevenue) * 82}%`,
-                    }}
-                    title={`${item.month}: ${currency(item.revenue)}`}
-                  />
-                  <span className="reports-bar-month">{item.month}</span>
+        <div className="rb-card" style={{ padding: 18 }}>
+          <h3 style={{ margin: "0 0 14px", fontSize: 15 }}>Payment Method Mix</h3>
+          {loading ? (
+            <div className="rb-empty">Loading payment mix...</div>
+          ) : paymentMethods.length === 0 ? (
+            <div className="rb-empty">No completed payment data found.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {paymentMethods.map((pm) => (
+                <div
+                  key={pm.method}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 12px",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 10,
+                    background: "#f8fafc",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{pm.method}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>{pm.count} completed rides</div>
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>
+                    ₹{Number(pm.amount || 0).toFixed(2)}
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
-        <p className="reports-demo-note">
-          Chart values are illustrative demo figures and are not connected to live transactions.
-        </p>
-      </section>
+      </div>
 
-      <section className="reports-transactions-card">
-        <div className="reports-section-heading reports-table-heading">
-          <div>
-            <h2>Revenue Transactions</h2>
-            <p>Review ride fares and platform commission for each transaction.</p>
-          </div>
-          <span className="reports-result-count">
-            {filteredTransactions.length} transactions
-          </span>
+      <div className="rb-card">
+        <div style={{ padding: "14px 18px", borderBottom: "1px solid #e2e8f0", fontWeight: 700 }}>
+          Recent Completed Ride Financial Entries
         </div>
-
-        <div className="reports-filters">
-          <label className="reports-search">
-            <Search size={17} />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search ride ID, driver or method..."
-            />
-          </label>
-
-          <label className="reports-date-field">
-            <CalendarDays size={15} />
-            <input
-              type="date"
-              value={startDate}
-              max={endDate || undefined}
-              onChange={(event) => setStartDate(event.target.value)}
-              aria-label="Start date"
-            />
-          </label>
-
-          <label className="reports-date-field">
-            <CalendarDays size={15} />
-            <input
-              type="date"
-              value={endDate}
-              min={startDate || undefined}
-              onChange={(event) => setEndDate(event.target.value)}
-              aria-label="End date"
-            />
-          </label>
-
-          <select
-            className="reports-status-filter"
-            value={paymentFilter}
-            onChange={(event) => setPaymentFilter(event.target.value)}
-            aria-label="Filter by payment status"
-          >
-            <option>All Status</option>
-            <option>Paid</option>
-            <option>Pending</option>
-            <option>Failed</option>
-          </select>
-
-          <button className="reports-reset-button" onClick={resetFilters}>
-            <RotateCcw size={14} />
-            Reset
-          </button>
-        </div>
-
-        <div className="reports-table-wrap">
-          <table className="reports-table">
-            <thead>
-              <tr>
-                <th>Ride ID</th>
-                <th>Driver</th>
-                <th>Date</th>
-                <th>Ride Fare</th>
-                <th>Commission</th>
-                <th>Payment Method</th>
-                <th>Payment Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTransactions.map((item) => (
-                <tr key={item.id}>
-                  <td className="reports-ride-id">
-                    <FileText size={14} />
-                    {item.id}
-                  </td>
-                  <td className="reports-driver-name">{item.driver}</td>
-                  <td>{new Date(`${item.date}T00:00:00`).toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}</td>
-                  <td className="reports-money">{currency(item.fare)}</td>
-                  <td className="reports-commission">{currency(item.commission)}</td>
-                  <td>{item.method}</td>
-                  <td>
-                    <span className={`reports-payment-status reports-${item.payment.toLowerCase()}`}>
-                      <span />
-                      {item.payment}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-              {filteredTransactions.length === 0 && (
+        <div className="rb-table-wrap">
+          {loading ? (
+            <div className="rb-empty">Loading entries...</div>
+          ) : transactions.length === 0 ? (
+            <div className="rb-empty">No completed transactions for this range.</div>
+          ) : (
+            <table className="rb-table">
+              <thead>
                 <tr>
-                  <td colSpan={7}>
-                    <div className="reports-empty">
-                      <Search size={25} />
-                      <strong>No transactions found</strong>
-                      <span>Try adjusting your search or filters.</span>
-                      <button onClick={resetFilters}>Clear filters</button>
-                    </div>
-                  </td>
+                  <th>Ride ID</th>
+                  <th>Customer</th>
+                  <th>Driver</th>
+                  <th>Final Fare</th>
+                  <th>Commission</th>
+                  <th>Driver Net</th>
+                  <th>Method</th>
+                  <th>Payment Status</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {transactions.map((t) => (
+                  <tr key={t.id}>
+                    <td className="rb-mono" style={{ fontWeight: 700 }}>
+                      {t.ride_unique_id || `#${t.id}`}
+                    </td>
+                    <td>{t.customer_name || "—"}</td>
+                    <td>{t.driver_name || "—"}</td>
+                    <td style={{ fontWeight: 700 }}>₹{Number(t.final_amount || 0).toFixed(2)}</td>
+                    <td style={{ color: "#047857", fontWeight: 600 }}>
+                      ₹{Number(t.commission_amount || 0).toFixed(2)}
+                    </td>
+                    <td>₹{Number(t.net_amount || 0).toFixed(2)}</td>
+                    <td>{t.payment_method || "CASH"}</td>
+                    <td>
+                      <span
+                        className={`rb-pill ${
+                          t.payment_status === "PAID" || t.payment_status === "COMPLETED"
+                            ? "rb-pill-success"
+                            : "rb-pill-warning"
+                        }`}
+                      >
+                        {t.payment_status || "PENDING"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
-
-        <footer className="reports-table-footer">
-          <span>
-            Showing {filteredTransactions.length} of {transactions.length} demo transactions
-          </span>
-          <button onClick={exportCSV}>
-            <Download size={14} />
-            Download report
-          </button>
-        </footer>
-      </section>
-
-      <p className="reports-footnote">
-        Demo mode: revenue figures, chart values and transactions are sample data.
-        Connect your API to display actual financial records.
-      </p>
+      </div>
     </div>
   );
 }
-
-export default ReportsPage;

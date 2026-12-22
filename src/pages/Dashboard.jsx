@@ -263,7 +263,7 @@
 //             {greeting}, Admin <span>👋</span>
 //           </h1>
 
-//           <p>Here's what's happening with RideBuddy today.</p>
+//           <p>Here's what's happening with Buddy Ride today.</p>
 //         </div>
 
 //         <div className="dashboard-date">
@@ -340,7 +340,8 @@
 
 
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Car,
   IndianRupee,
@@ -356,10 +357,9 @@ import {
   RefreshCw,
   XCircle,
   CheckCircle,
-  MapPin,
 } from "lucide-react";
 
-import { adminApi } from "../services/api";
+import { adminApi, isSuperAdmin } from "../services/api";
 import "../styles/Dashboard.css";
 
 function Dashboard() {
@@ -400,7 +400,8 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardOverview();
+    const t = setTimeout(fetchDashboardOverview, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const kpis = overview?.kpis;
@@ -503,32 +504,39 @@ function Dashboard() {
     },
   ];
 
+  const superAdmin = isSuperAdmin();
   const alertCards = [
     {
       key: "pending_kyc",
       title: "Pending KYC",
       icon: ShieldCheck,
       fallbackLabel: "Drivers waiting KYC approval",
+      to: "/driver-kyc",
     },
     {
       key: "payment_disputes",
       title: "Payment Disputes",
       icon: CreditCard,
       fallbackLabel: "Payment disputes open",
+      to: "/payments",
+      superAdminOnly: true,
     },
     {
       key: "stuck_rides",
       title: "Stuck Rides",
       icon: Clock,
       fallbackLabel: "Rides stuck in searching (>10 min)",
+      to: "/ride-requests",
     },
     {
       key: "pending_payouts",
       title: "Pending Payouts",
       icon: IndianRupee,
       fallbackLabel: "Pending driver payouts",
+      to: "/wallets",
+      superAdminOnly: true,
     },
-  ];
+  ].filter((item) => !item.superAdminOnly || superAdmin);
 
   const revenueData = charts?.revenue ?? [];
   const ridesData = charts?.rides ?? [];
@@ -564,7 +572,7 @@ function Dashboard() {
             {greeting}, Admin <span>👋</span>
           </h1>
 
-          <p>Here's what's happening with RideBuddy today.</p>
+          <p>Here's what's happening with Buddy Ride today.</p>
         </div>
 
         <div className="dashboard-header-actions">
@@ -699,14 +707,12 @@ function Dashboard() {
                       </div>
                     )}
 
-                    {alert?.link && (
-                      <a
-                        className="dashboard-alert-link"
-                        href={alert.link}
-                      >
-                        View details <span>→</span>
-                      </a>
-                    )}
+                    <Link
+                      className="dashboard-alert-link"
+                      to={item.to}
+                    >
+                      View details <span>→</span>
+                    </Link>
                   </article>
                 );
               })}
