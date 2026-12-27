@@ -324,11 +324,23 @@ export default function TripManagementPage() {
                 </div>
                 <div><strong>Payment:</strong> {detail.ride.payment_method || "CASH"} ({detail.ride.payment_status || "PENDING"})</div>
                 <div><strong>Discount / Tax:</strong> ₹{Number(detail.ride.discount_amount || 0).toFixed(2)} / ₹{Number(detail.ride.tax_amount || 0).toFixed(2)}</div>
+                {detail.ride.pricing_mode && (
+                  <div>
+                    <strong>Pricing Mode:</strong>{" "}
+                    {detail.ride.pricing_mode === "KOHIMA_CHECKPOINT"
+                      ? "Kohima Checkpoints (Local)"
+                      : "Outside Nagaland (Distance + 15%)"}
+                  </div>
+                )}
               </div>
 
-              {detail.ride.payment_failure_reason && (
+              {(detail.ride.payment_failure_reason || detail.ride.payment_failure_note) && (
                 <div className="rb-notice rb-notice-error" style={{ marginBottom: 10 }}>
-                  Payment Issue: {detail.ride.payment_failure_reason}
+                  <strong>Payment Issue:</strong>{" "}
+                  {detail.ride.payment_failure_reason || "Unpaid / Pending"}
+                  {detail.ride.payment_failure_note
+                    ? ` — ${detail.ride.payment_failure_note}`
+                    : ""}
                 </div>
               )}
 

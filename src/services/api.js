@@ -330,11 +330,16 @@ export const adminApi = {
     return apiRequest(`admin/reports?${params.toString()}`, { token });
   },
 
-  // FARE RULES & OFFERS
+  // FARE RULES, COMMISSION RULES & OFFERS
   getFareRules: (token) => apiRequest("admin/fare-rules", { token }),
 
   updateFareRule: (token, id, body) =>
     apiRequest(`admin/fare-rules/${id}`, { method: "PUT", token, body }),
+
+  getCommissionRules: (token) => apiRequest("admin/commission-rules", { token }),
+
+  updateCommissionRule: (token, id, body) =>
+    apiRequest(`admin/commission-rules/${id}`, { method: "PUT", token, body }),
 
   getOffers: (token) => apiRequest("admin/offers", { token }),
 

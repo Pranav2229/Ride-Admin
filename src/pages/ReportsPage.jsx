@@ -152,11 +152,11 @@ export default function ReportsPage() {
 
       <div className="rb-stats-grid">
         <div className="rb-stat-card">
-          <div className="rb-stat-label">Completed Rides</div>
+          <div className="rb-stat-label">Paid Rides</div>
           <div className="rb-stat-value">{Number(summary.completed_rides || 0)}</div>
         </div>
         <div className="rb-stat-card">
-          <div className="rb-stat-label">Gross Revenue</div>
+          <div className="rb-stat-label">Gross Paid Revenue</div>
           <div className="rb-stat-value">₹{Number(summary.gross_revenue || 0).toFixed(2)}</div>
         </div>
         <div className="rb-stat-card">
@@ -177,6 +177,14 @@ export default function ReportsPage() {
             ₹{Number(summary.total_discount || 0).toFixed(2)}
           </div>
         </div>
+        {Number(summary.unpaid_rides || 0) > 0 && (
+          <div className="rb-stat-card">
+            <div className="rb-stat-label">Unpaid / Disputed ({summary.unpaid_rides})</div>
+            <div className="rb-stat-value" style={{ color: "#dc2626" }}>
+              ₹{Number(summary.unpaid_amount || 0).toFixed(2)}
+            </div>
+          </div>
+        )}
       </div>
 
       <div
@@ -313,7 +321,9 @@ export default function ReportsPage() {
                         className={`rb-pill ${
                           t.payment_status === "PAID" || t.payment_status === "COMPLETED"
                             ? "rb-pill-success"
-                            : "rb-pill-warning"
+                            : t.payment_status === "FAILED"
+                              ? "rb-pill-danger"
+                              : "rb-pill-warning"
                         }`}
                       >
                         {t.payment_status || "PENDING"}
