@@ -462,6 +462,8 @@ function Dashboard() {
         ? "Good Afternoon"
         : "Good Evening";
 
+  const superAdmin = isSuperAdmin();
+
   const statCards = [
     {
       title: "Today's Rides",
@@ -476,6 +478,7 @@ function Dashboard() {
       change: todayKpis?.revenue_change_pct,
       icon: IndianRupee,
       type: "green",
+      superAdminOnly: true,
     },
     {
       title: "New Users Today",
@@ -502,9 +505,8 @@ function Dashboard() {
       icon: ShieldCheck,
       type: "orange",
     },
-  ];
+  ].filter((card) => !card.superAdminOnly || superAdmin);
 
-  const superAdmin = isSuperAdmin();
   const alertCards = [
     {
       key: "pending_kyc",
@@ -725,60 +727,67 @@ function Dashboard() {
               <div>
                 <h2>Weekly Analytics</h2>
                 <p>
-                  Revenue and completed ride activity over the last{" "}
+                  {superAdmin
+                    ? "Revenue and completed ride activity over the last "
+                    : "Completed ride activity over the last "}
                   {charts?.days ?? 7} days
                 </p>
               </div>
             </div>
 
-            <div className="dashboard-charts-grid">
-              <article className="dashboard-panel">
-                <div className="dashboard-panel-heading">
-                  <div>
-                    <h3>Revenue Overview</h3>
-                    <p>Daily revenue in INR</p>
+            <div
+              className="dashboard-charts-grid"
+              style={!superAdmin ? { gridTemplateColumns: "1fr" } : undefined}
+            >
+              {superAdmin && (
+                <article className="dashboard-panel">
+                  <div className="dashboard-panel-heading">
+                    <div>
+                      <h3>Revenue Overview</h3>
+                      <p>Daily revenue in INR</p>
+                    </div>
+                    <div className="dashboard-chart-icon revenue-chart-icon">
+                      <IndianRupee size={18} />
+                    </div>
                   </div>
-                  <div className="dashboard-chart-icon revenue-chart-icon">
-                    <IndianRupee size={18} />
-                  </div>
-                </div>
 
-                {revenueData.length === 0 ? (
-                  <p className="dashboard-empty">No revenue chart data available.</p>
-                ) : (
-                  <div className="dashboard-bar-chart">
-                    {revenueData.map((item) => (
-                      <div
-                        className="dashboard-bar-column"
-                        key={item.date}
-                        title={`${item.label}: ${formatCurrency(item.amount)}`}
-                      >
-                        <span className="dashboard-bar-value">
-                          {Number(item.amount) > 0
-                            ? formatCurrency(item.amount)
-                            : "₹0"}
-                        </span>
+                  {revenueData.length === 0 ? (
+                    <p className="dashboard-empty">No revenue chart data available.</p>
+                  ) : (
+                    <div className="dashboard-bar-chart">
+                      {revenueData.map((item) => (
+                        <div
+                          className="dashboard-bar-column"
+                          key={item.date}
+                          title={`${item.label}: ${formatCurrency(item.amount)}`}
+                        >
+                          <span className="dashboard-bar-value">
+                            {Number(item.amount) > 0
+                              ? formatCurrency(item.amount)
+                              : "₹0"}
+                          </span>
 
-                        <div className="dashboard-bar-track">
-                          <div
-                            className="dashboard-bar revenue-bar"
-                            style={{
-                              height: `${Math.max(
-                                (Number(item.amount || 0) / maxRevenue) * 100,
-                                2
-                              )}%`,
-                            }}
-                          />
+                          <div className="dashboard-bar-track">
+                            <div
+                              className="dashboard-bar revenue-bar"
+                              style={{
+                                height: `${Math.max(
+                                  (Number(item.amount || 0) / maxRevenue) * 100,
+                                  2
+                                )}%`,
+                              }}
+                            />
+                          </div>
+
+                          <span className="dashboard-bar-label">
+                            {item.label}
+                          </span>
                         </div>
-
-                        <span className="dashboard-bar-label">
-                          {item.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              )}
 
               <article className="dashboard-panel">
                 <div className="dashboard-panel-heading">

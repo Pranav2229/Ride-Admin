@@ -134,6 +134,7 @@ export default function PaymentsPage() {
       const res = await adminApi.resolvePaymentDispute(token, resolveModal.ride_id, {
         payment_method: resolveModal.payment_method || "Cash",
         resolution_note: resolveModal.note,
+        adjust_wallets: resolveModal.adjust_wallets !== false,
       });
       if (res?.success) {
         setNotice(`Ride #${resolveModal.ride_id} payment settled.`);
@@ -372,8 +373,20 @@ export default function PaymentsPage() {
                     <tr key={d.ride_id}>
                       <td><strong>{d.ride_unique_id || `#${d.ride_id}`}</strong></td>
                       <td>
-                        <div>{d.customer_name || "—"}</div>
-                        <small style={{ color: "#64748b" }}>{d.customer_phone}</small>
+                        <div>
+                          {d.customer_name || "—"}{" "}
+                          {d.customer_blocked && (
+                            <span className="rb-pill rb-pill-red" style={{ fontSize: 10 }}>
+                              BLOCKED
+                            </span>
+                          )}
+                        </div>
+                        <small style={{ color: "#64748b" }}>
+                          {d.customer_phone}
+                          {d.customer_wallet_balance != null
+                            ? ` • Wallet: ${formatINR(d.customer_wallet_balance)}`
+                            : ""}
+                        </small>
                       </td>
                       <td>
                         <div>{d.driver_name || "—"}</div>
@@ -397,6 +410,7 @@ export default function PaymentsPage() {
                               amount: d.final_amount,
                               payment_method: d.payment_method || "Cash",
                               note: "",
+                              adjust_wallets: true,
                             })
                           }
                         >
@@ -444,6 +458,24 @@ export default function PaymentsPage() {
                 onChange={(e) => setResolveModal({ ...resolveModal, note: e.target.value })}
                 placeholder="e.g. Collected offline via UPI UTR #123456"
               />
+            </div>
+            <div className="rb-form-group" style={{ marginBottom: 14 }}>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", fontWeight: 600 }}>
+                <input
+                  type="checkbox"
+                  checked={resolveModal.adjust_wallets !== false}
+                  onChange={(e) =>
+                    setResolveModal({ ...resolveModal, adjust_wallets: e.target.checked })
+                  }
+                  style={{ marginTop: 3 }}
+                />
+                <span>
+                  Adjust driver &amp; customer wallets automatically
+                  <div style={{ fontSize: 11, fontWeight: 400, color: "#64748b", marginTop: 2 }}>
+                    Cash: ensures platform commission is debited from driver. UPI / Wallet / Admin: credits driver net payout (and debits customer wallet if Wallet is chosen).
+                  </div>
+                </span>
+              </label>
             </div>
             <div className="rb-modal-actions">
               <button type="button" className="rb-btn" onClick={() => setResolveModal(null)}>Cancel</button>

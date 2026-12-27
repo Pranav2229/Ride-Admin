@@ -12,6 +12,8 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [profile, setProfile] = useState(() => getAdminProfile() || {});
   const [fareRules, setFareRules] = useState([]);
+  const [commissionRules, setCommissionRules] = useState([]);
+  const [commissionMigrationNeeded, setCommissionMigrationNeeded] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -23,6 +25,7 @@ export default function SettingsPage() {
     confirmPassword: "",
   });
   const [savingRuleId, setSavingRuleId] = useState(null);
+  const [savingCommId, setSavingCommId] = useState(null);
 
   const superAdmin = isSuperAdmin() || String(profile?.role || "").toUpperCase() === "SUPER_ADMIN";
 
@@ -41,12 +44,17 @@ export default function SettingsPage() {
       }
 
       if (loadedSuperAdmin) {
-        const [rulesRes, logsRes] = await Promise.all([
+        const [rulesRes, commRes, logsRes] = await Promise.all([
           adminApi.getFareRules(token),
+          adminApi.getCommissionRules(token),
           adminApi.getAuditLogs(token, 50),
         ]);
         if (rulesRes?.success && Array.isArray(rulesRes.data)) {
           setFareRules(rulesRes.data);
+        }
+        if (commRes?.success && Array.isArray(commRes.data)) {
+          setCommissionRules(commRes.data);
+          setCommissionMigrationNeeded(Boolean(commRes.needs_migration));
         }
         if (logsRes?.success && Array.isArray(logsRes.data)) {
           setAuditLogs(logsRes.data);
@@ -96,6 +104,42 @@ export default function SettingsPage() {
       setError(err.message || "Network error saving fare rule");
     } finally {
       setSavingRuleId(null);
+    }
+  };
+
+  const handleCommissionChange = (id, field, value) => {
+    setCommissionRules((prev) =>
+      prev.map((rule) => (rule.id === id ? { ...rule, [field]: value } : rule))
+    );
+  };
+
+  const handleSaveCommissionRule = async (rule) => {
+    const token = getAdminToken();
+    if (!token) return;
+    setSavingCommId(rule.id);
+    setMessage("");
+    setError("");
+    try {
+      const res = await adminApi.updateCommissionRule(token, rule.id, {
+        rate_percent: Number(rule.rate_percent),
+        min_commission: Number(rule.min_commission || 0),
+        max_commission:
+          rule.max_commission === "" || rule.max_commission === null || rule.max_commission === undefined
+            ? null
+            : Number(rule.max_commission),
+        rounding_mode: rule.rounding_mode || "ROUND",
+        is_active: Boolean(rule.is_active),
+      });
+      if (res.success) {
+        setMessage(`Updated commission rule for ${rule.region_name || rule.region_code}.`);
+        await loadSettingsData();
+      } else {
+        setError(res.message || "Failed to save commission rule");
+      }
+    } catch (err) {
+      setError(err.message || "Network error saving commission rule");
+    } finally {
+      setSavingCommId(null);
     }
   };
 
@@ -163,6 +207,13 @@ export default function SettingsPage() {
               onClick={() => setActiveTab("fares")}
             >
               Fare Rules ({fareRules.length})
+            </button>
+            <button
+              type="button"
+              className={`rb-tab ${activeTab === "commission" ? "active" : ""}`}
+              onClick={() => setActiveTab("commission")}
+            >
+              Commission Rules ({commissionRules.length})
             </button>
             <button
               type="button"
@@ -247,6 +298,9 @@ export default function SettingsPage() {
 
       {superAdmin && activeTab === "fares" && (
         <div className="rb-card">
+          <div style={{ padding: "12px 18px", borderBottom: "1px solid #e2e8f0", fontSize: 13, color: "#475569", background: "#f8fafc" }}>
+            Distance-based rates used for rides <strong>outside Nagaland / Kohima</strong> (<code>DISTANCE_FALLBACK</code>). Kohima local rides use checkpoint fares.
+          </div>
           <div className="rb-table-wrap">
             {fareRules.length === 0 ? (
               <div className="rb-empty">No fare rules configured in database.</div>
@@ -353,6 +407,114 @@ export default function SettingsPage() {
                         >
                           <Save size={13} />
                           {savingRuleId === rule.id ? "Saving..." : "Save"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {superAdmin && activeTab === "commission" && (
+        <div className="rb-card">
+          <div style={{ padding: "12px 18px", borderBottom: "1px solid #e2e8f0", fontSize: 13, color: "#475569", background: "#f8fafc" }}>
+            BuddyRide platform commission rules applied on top of driver fare. Leave <strong>Max Fee</strong> blank for uncapped percentage (recommended for Outside Nagaland).
+          </div>
+          {commissionMigrationNeeded && (
+            <div className="rb-notice rb-notice-error" style={{ margin: 14 }}>
+              Database table <code>public.commission_rules</code> is not created yet. Showing default rules — run the provided SQL script to persist edits.
+            </div>
+          )}
+          <div className="rb-table-wrap">
+            {commissionRules.length === 0 ? (
+              <div className="rb-empty">No commission rules configured in database.</div>
+            ) : (
+              <table className="rb-table">
+                <thead>
+                  <tr>
+                    <th>Region / Mode</th>
+                    <th>Rate (%)</th>
+                    <th>Min Fee (₹)</th>
+                    <th>Max Fee (₹)</th>
+                    <th>Rounding</th>
+                    <th>Active</th>
+                    <th>Save</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {commissionRules.map((rule) => (
+                    <tr key={rule.id}>
+                      <td>
+                        <div style={{ fontWeight: 700 }}>{rule.region_name || rule.region_code}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{rule.pricing_mode}</div>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="100"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.rate_percent ?? 15}
+                          onChange={(e) => handleCommissionChange(rule.id, "rate_percent", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          className="rb-input"
+                          style={{ width: 80 }}
+                          value={rule.min_commission ?? 0}
+                          onChange={(e) => handleCommissionChange(rule.id, "min_commission", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          placeholder="No cap"
+                          className="rb-input"
+                          style={{ width: 90 }}
+                          value={rule.max_commission ?? ""}
+                          onChange={(e) => handleCommissionChange(rule.id, "max_commission", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          className="rb-input"
+                          style={{ width: 100 }}
+                          value={rule.rounding_mode || "ROUND"}
+                          onChange={(e) => handleCommissionChange(rule.id, "rounding_mode", e.target.value)}
+                        >
+                          <option value="FLOOR">FLOOR</option>
+                          <option value="ROUND">ROUND</option>
+                          <option value="CEIL">CEIL</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(rule.is_active)}
+                          onChange={(e) => handleCommissionChange(rule.id, "is_active", e.target.checked)}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="rb-btn rb-btn-primary"
+                          style={{ padding: "6px 12px", fontSize: 12 }}
+                          disabled={savingCommId === rule.id || rule._readonly_fallback}
+                          onClick={() => handleSaveCommissionRule(rule)}
+                        >
+                          <Save size={13} />
+                          {savingCommId === rule.id ? "Saving..." : "Save"}
                         </button>
                       </td>
                     </tr>

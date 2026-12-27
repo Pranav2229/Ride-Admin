@@ -104,7 +104,8 @@ export default function CustomersPage() {
       const matchesStatus =
         statusFilter === "All" ||
         (statusFilter === "Blocked" && c.is_blocked) ||
-        (statusFilter === "Active" && !c.is_blocked);
+        (statusFilter === "Active" && !c.is_blocked) ||
+        (statusFilter === "Unpaid" && Number(c.unpaid_rides_count || 0) > 0);
 
       return matchesSearch && matchesStatus;
     });
@@ -185,6 +186,7 @@ export default function CustomersPage() {
             <option value="All">All statuses</option>
             <option value="Active">Active</option>
             <option value="Blocked">Blocked</option>
+            <option value="Unpaid">Unpaid Dues</option>
           </select>
         </div>
 
@@ -208,6 +210,7 @@ export default function CustomersPage() {
                   <th>Phone</th>
                   <th>Email</th>
                   <th>Total Rides</th>
+                  <th>Unpaid Dues</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
@@ -242,6 +245,20 @@ export default function CustomersPage() {
                         <CarFront size={14} />
                         {customer.total_rides}
                       </span>
+                    </td>
+
+                    <td>
+                      {Number(customer.unpaid_rides_count || 0) > 0 ? (
+                        <span
+                          className="customer-status blocked"
+                          title="Customer has unpaid completed rides"
+                        >
+                          {customer.unpaid_rides_count} ride(s) • ₹
+                          {Number(customer.unpaid_amount || 0).toFixed(0)}
+                        </span>
+                      ) : (
+                        <span style={{ color: "#64748b", fontSize: 12 }}>Clear</span>
+                      )}
                     </td>
 
                     <td>
